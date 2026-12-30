@@ -1,0 +1,2 @@
+# No external third-party packages required.
+# Uses Python 3.8+ Standard Library (socket, threading, json, time).

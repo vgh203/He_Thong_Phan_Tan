@@ -1,61 +1,97 @@
-# Lab 5 - Two-Phase Commit (2PC) Simulator with WAL & Recovery
+# Bài tập 05 — Two-Phase Commit (2PC) Simulator with WAL & Crash Recovery
 
-Dự án này thực hiện Bài Lab của Lecture 05 (Slide 53–54) về giao thức cam kết hai pha (**Two-Phase Commit - 2PC**), cơ chế ghi nhật ký phục hồi (**Write-Ahead Logging - WAL**) đồng bộ trên đĩa bền vững (`fsync`), và khả năng phục hồi tự động khi tiến trình bị sập (**Crash-Recovery Protocol**).
+## (A) Thông tin chung
 
----
-
-## 1. Yêu cầu & Kiến trúc hệ thống
-
-- **Kiến trúc mạng**: 
-  - 1 Coordinator (Socket Server cổng `6000`)
-  - 3 Participant độc lập $P_1, P_2, P_3$ (Socket Servers cổng `6001, 6002, 6003`)
-- **Lưu trữ bền vững (Stable Storage)**:
-  - Mỗi node sở hữu file log riêng biệt: `wal_coordinator.log`, `wal_p1.log`, `wal_p2.log`, `wal_p3.log`.
-  - Mọi thao tác ghi log đều thực hiện qua `f.flush()` và `os.fsync(f.fileno())` nhằm đảm bảo dữ liệu ghi thẳng xuống ổ đĩa trước khi gửi thông điệp mạng.
-- **Quy trình 2 Pha**:
-  - **Pha 1 (Prepare & Vote)**: Coordinator ghi `START_2PC`, multicast `VOTE_REQUEST`. Participant kiểm tra điều kiện; nếu đồng ý, ghi bền vững `PREPARED` vào WAL rồi trả lời `VOTE_COMMIT`; nếu từ chối, ghi `ABORTED` và trả lời `VOTE_ABORT`.
-  - **Pha 2 (Global Decision)**: Nếu tất cả vote YES, Coordinator ghi bền vững `GLOBAL_COMMIT` vào WAL và multicast lệnh Commit; nếu có ít nhất 1 node từ chối hoặc timeout, Coordinator ghi và multicast `GLOBAL_ABORT`.
-  - **Phục hồi (Recovery)**: Khi Participant khởi động lại sau crash, nó đọc file WAL cũ. Nếu phát hiện giao dịch đang ở trạng thái `PREPARED` (in-doubt), nó gửi `DECISION_QUERY` lên Coordinator để truy vấn quyết định chính thức và hoàn tất giao dịch.
+| Hạng mục | Thông tin chi tiết |
+| :--- | :--- |
+| **Trường / Khoa** | Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh |
+| **Môn học phần** | INT1405 Hệ thống Phân tán |
+| **Mã sinh viên** | `N23DCCN163` |
+| **Họ và tên** | Võ Gia Huy |
+| **Email trường cung cấp** | `n23dccn163@student.ptithcm.edu.vn` *(tài khoản GitHub tạo repo: `vgh203`)* |
+| **Nhóm bài tập** | Group 2 — Midterm Exam Labs (Bài tập cuối Lecture 05) |
 
 ---
 
-## 2. Cấu trúc mã nguồn
+## (B) Mô tả bài tập, Hướng dẫn cài đặt & Minh chứng thực thi
 
+### 1. Thông tin mô tả bài tập (Chương 05 — Lecture 05: Transactions and Fault Tolerance, Slide 53–54)
+
+- **Tên bài tập:** Practical Programming Lab — Two-Phase Commit (2PC) Simulator.
+- **Mục tiêu & Yêu cầu kỹ thuật như đã giao:**
+  1. **Kiến trúc mạng (Architecture):** Triển khai **1 Coordinator Socket Server** (cổng `6000`) và **3 Participant Socket Servers** độc lập $P_1, P_2, P_3$ (cổng `6001, 6002, 6003`).
+  2. **Giao thức 2PC & Máy trạng thái (2PC Protocol & State Machines):** Thực thi đầy đủ Pha 1 (`VOTE_REQUEST` $\to$ `VOTE_COMMIT` / `VOTE_ABORT`) và Pha 2 (`GLOBAL_COMMIT` / `GLOBAL_ABORT` + `ACK`).
+  3. **Lưu trữ bền vững (Stable Storage — Write-Ahead Logging):** Ghi nối đồng bộ mọi chuyển đổi trạng thái xuống tệp WAL cục bộ (`wal_coordinator.log`, `wal_p1.log`, `wal_p2.log`, `wal_p3.log`) kèm `flush()` + `os.fsync()` trước khi gửi bản tin qua mạng.
+  4. **Bơm lỗi & Phục hồi sau sự cố (Failure Injection & Reboot Log Recovery):** Mô phỏng tình huống Participant từ chối (`VOTE_ABORT` do lock conflict) và tình huống Participant bị sập ngay sau trạng thái `PREPARED`, sau đó khởi động lại đọc tệp WAL và gửi `DECISION_QUERY` tới Coordinator để phục hồi nhất quán.
+- **Sản phẩm bàn giao (Key Deliverables):**
+  - Mã nguồn Coordinator, Participant và WAL ([`coordinator.py`](./coordinator.py), [`participant.py`](./participant.py), [`wal.py`](./wal.py), [`main.py`](./main.py)).
+  - Dữ liệu tệp WAL log mẫu sinh ra khi chạy ([`sample_wal_logs/`](./sample_wal_logs/)).
+  - Nhật ký kiểm thử bơm lỗi & phục hồi (Failure Injection Trace).
+  - Báo cáo thiết kế ([`REPORT.md`](./REPORT.md)).
+- **Thang điểm đánh giá (Grading Rubric — 10 điểm):**
+  - 2PC Protocol & State Machines: **40%**
+  - Stable Storage Write-Ahead Logging: **30%**
+  - Failure Injection & Log Recovery Test: **20%**
+  - Design Report & Documentation: **10%**
+
+---
+
+### 2. Cấu trúc thư mục dự án
+
+```text
+.
+├── wal.py                               # Lớp WriteAheadLog ghi/đọc đồng bộ bền vững với os.fsync()
+├── participant.py                       # Lớp Participant (TCP server, WAL, xử lý vote, crash & recovery)
+├── coordinator.py                       # Lớp Coordinator (điều phối 2PC, multicast, WAL, DECISION_QUERY)
+├── main.py                              # Bộ kiểm thử tự động 3 kịch bản: Commit, Abort, Crash-Recovery
+├── REPORT.md                            # Báo cáo thiết kế kiến trúc và phân tích phục hồi sự cố
+├── requirements.txt                     # Khai báo phụ thuộc (chỉ dùng Python Standard Library)
+├── sample_wal_logs/                     # Dữ liệu mẫu các tệp WAL thực tế sinh sau khi chạy
+│   ├── wal_coordinator.log
+│   ├── wal_p1.log
+│   ├── wal_p2.log
+│   └── wal_p3.log
+├── screenshots/
+│   ├── lab5_execution_trace.png         # Ảnh chụp màn hình thực thi cả 3 kịch bản 2PC
+│   └── lab5_wal_logs.png                # Ảnh chụp màn hình nội dung các tệp WAL bền vững
+└── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
-Lab5/
-├── wal.py             # Lớp WriteAheadLog quản lý ghi/đọc đồng bộ fsync
-├── participant.py     # Lớp Participant (Socket Server, WAL, pending data, recovery)
-├── coordinator.py     # Lớp Coordinator (2PC engine, multicast, WAL, DECISION_QUERY)
-├── main.py            # Bộ kiểm thử tự động 3 kịch bản: Commit, Abort, Crash-Recovery
-└── README.md          # Hướng dẫn và báo cáo kết quả thực nghiệm
-```
 
 ---
 
-## 3. Cách chạy kiểm thử
+### 3. Hướng dẫn cài đặt và chạy chương trình
 
-Chạy trực tiếp kịch bản kiểm thử tích hợp:
-```bash
-python Lab5/main.py
-```
+#### Yêu cầu môi trường
+- **Python 3.8+** (chỉ sử dụng thư viện chuẩn: `socket`, `threading`, `json`, `os`, `time`).
+
+#### Các bước cài đặt & thực thi
+1. Clone repository về máy:
+   ```bash
+   git clone https://github.com/vgh203/INT1405-Lab05-Two-Phase-Commit.git
+   cd INT1405-Lab05-Two-Phase-Commit
+   ```
+2. (Tùy chọn) Kiểm tra phụ thuộc:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Chạy bộ kiểm thử tự động cả 3 kịch bản:
+   ```bash
+   python main.py
+   ```
+4. Kết quả thực thi:
+   - **Scenario 1 (`Tx 101` — Normal Commit):** Toàn bộ $P_1, P_2, P_3$ bỏ phiếu `VOTE_COMMIT` $\to$ `GLOBAL_COMMIT`.
+   - **Scenario 2 (`Tx 102` — Abort on Lock Conflict):** $P_3$ từ chối (`VOTE_ABORT`) $\to$ `GLOBAL_ABORT`, rollback sạch sẽ trên toàn cụm.
+   - **Scenario 3 (`Tx 103` — Crash & WAL Recovery):** $P_2$ bị crash sau khi ghi `PREPARED`, khởi động lại đọc `wal_p2.log`, gửi `DECISION_QUERY` lên Coordinator và hoàn tất `COMMITTED` 100% nguyên tử.
+   - Các tệp WAL mới nhất được ghi đồng bộ tại thư mục `./data/` (bản mẫu sẵn có tại `./sample_wal_logs/`).
 
 ---
 
-## 4. Báo cáo kết quả kiểm thử 3 kịch bản
+### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-### Kịch bản 1: Commit bình thường (Tx 101)
-- Dữ liệu giao dịch: `{'account': 'Alice', 'balance': 500}`
-- Toàn bộ $P_1, P_2, P_3$ đều đồng ý $\to$ Coordinator ra quyết định `GLOBAL_COMMIT`.
-- Kết quả: Tất cả các node đều ghi WAL và cập nhật kho dữ liệu thành công.
+#### 4.1. Thực thi 3 kịch bản Two-Phase Commit & Crash Recovery
+![Lab 05 Execution Trace](./screenshots/lab5_execution_trace.png)
 
-### Kịch bản 2: Huỷ bỏ giao dịch do Participant từ chối (Tx 102)
-- Giả lập $P_3$ kiểm tra nghiệp vụ thất bại và gửi `VOTE_ABORT`.
-- Coordinator ghi `GLOBAL_ABORT` và phát lệnh Rollback.
-- Kết quả: Cả 3 node đều chuyển sang trạng thái `ABORTED`, dữ liệu pending bị hủy bỏ, tính toàn vẹn được bảo toàn.
+#### 4.2. Dữ liệu tệp nhật ký bền vững Write-Ahead Log (`wal_*.log`)
+![Lab 05 WAL Logs](./screenshots/lab5_wal_logs.png)
 
-### Kịch bản 3: Chịu lỗi và Phục hồi sau sự cố (Tx 103)
-- $P_2$ ghi `PREPARED` vào WAL và gửi `VOTE_COMMIT`, sau đó bị **ép tắt đột ngột (CRASH)**.
-- Coordinator thu thập đủ 3 phiếu YES và quyết định `GLOBAL_COMMIT`.
-- $P_2$ được khởi động lại (`REBOOT`). Nó đọc file log cũ trên đĩa, phát hiện Tx 103 đang ở trạng thái `PREPARED` (chưa biết kết quả).
-- $P_2$ gửi `DECISION_QUERY` lên Coordinator $\to$ nhận được `GLOBAL_COMMIT` $\to$ áp dụng cập nhật `{'account': 'Charlie', 'balance': 1200}` vào cơ sở dữ liệu.
-- Kết quả: **Thuật toán đảm bảo tính nguyên tử (Atomicity) 100% dù có lỗi crash xảy ra giữa chừng**.
+> Xem thêm báo cáo thiết kế chi tiết tại [`REPORT.md`](./REPORT.md).

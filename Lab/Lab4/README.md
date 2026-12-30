@@ -1,87 +1,85 @@
-# Lab 4 - Distributed Leader Election Simulator (Bully Algorithm)
+# Bài tập 04 — Distributed Leader Election Simulator (Bully Algorithm)
 
-Dự án này thực hiện Bài Lab của Lecture 04 (Slide 36–37) về thuật toán bầu chọn Leader phân tán (**Bully Election Algorithm**) và cơ chế phát hiện lỗi qua nhịp tim (**Heartbeat Failure Detection**) sử dụng TCP Sockets trên Python.
+## (A) Thông tin chung
 
----
-
-## 1. Yêu cầu & Kiến trúc hệ thống
-
-- **Số lượng Node**: 5 tiến trình độc lập $P_1, P_2, P_3, P_4, P_5$ lắng nghe trên các cổng TCP `5001, 5002, 5003, 5004, 5005`.
-- **Giao thức mạng**: Giao tiếp trực tiếp qua TCP Socket, tuần tự hóa định dạng JSON kết thúc bằng ký tự `\n`.
-- **Leader ban đầu**: Node có ID cao nhất ($P_5$).
-- **Cơ chế Heartbeat**: Các node sống sót liên tục gửi bản tin `HEARTBEAT` định kỳ 0.5s tới Leader hiện tại. Nếu sau 3 lần ping liên tiếp không nhận được `HEARTBEAT_ACK` (quá 1.5s), node phát hiện nghi ngờ Leader đã chết và kích hoạt bầu cử.
-- **Quy tắc giải thuật Bully**:
-  1. Node $P_i$ gửi bản tin `ELECTION` tới tất cả các node có ID cao hơn ($j > i$).
-  2. Các node cao hơn nhận được `ELECTION` sẽ phản hồi `OK` và tự khởi xướng vòng bầu cử của chính mình.
-  3. Nếu $P_i$ không nhận được bất kỳ `OK` nào sau thời gian timeout (nghĩa là không còn node cao hơn nào sống sót), $P_i$ tự xưng là Leader mới và broadcast bản tin `COORDINATOR` tới toàn bộ cluster.
-  4. Sau khi Leader $P_5$ chết, tất cả các node còn lại ($P_1, P_2, P_3$) đều nhận $P_4$ làm Leader mới.
+| Hạng mục | Thông tin chi tiết |
+| :--- | :--- |
+| **Trường / Khoa** | Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh |
+| **Môn học phần** | INT1405 Hệ thống Phân tán |
+| **Mã sinh viên** | `N23DCCN163` |
+| **Họ và tên** | Võ Gia Huy |
+| **Email trường cung cấp** | `n23dccn163@student.ptithcm.edu.vn` *(tài khoản GitHub tạo repo: `vgh203`)* |
+| **Nhóm bài tập** | Group 2 — Midterm Exam Labs (Bài tập cuối Lecture 04) |
 
 ---
 
-## 2. Cấu trúc mã nguồn
+## (B) Mô tả bài tập, Hướng dẫn cài đặt & Minh chứng thực thi
 
+### 1. Thông tin mô tả bài tập (Chương 04 — Lecture 04: Processes and Coordination, Slide 36–37)
+
+- **Tên bài tập:** Practical Programming Lab — Distributed Leader Election Simulator.
+- **Mục tiêu & Yêu cầu kỹ thuật như đã giao:**
+  1. **Kiến trúc đa luồng qua Socket (Multi-Threaded Architecture):** Khởi tạo **5 tiến trình độc lập** $P_1, P_2, P_3, P_4, P_5$ giao tiếp với nhau qua TCP Sockets (cổng `5001` đến `5005`).
+  2. **Cài đặt thuật toán bầu chọn (Protocol Implementation):** Triển khai thuật toán **Bully Algorithm** (với máy trạng thái bản tin `ELECTION`, `OK`, `COORDINATOR`) kèm cơ chế phát hiện lỗi tự động qua **Heartbeat** (`HEARTBEAT` / `HEARTBEAT_ACK`).
+  3. **Bơm lỗi (Fault Injection):** Giả lập sự cố Coordinator bị sập bằng cách chấm dứt luồng/socket của Leader hiện hành $P_5$ (`[SYSTEM] Active Leader P5 terminated.`).
+  4. **Kiểm chứng (Verification):** Xác nhận các nút còn sống ($P_1..P_4$) phát hiện timeout, tiến hành bầu cử và tự động hội tụ bầu $P_4$ làm Leader mới.
+- **Sản phẩm bàn giao (Key Deliverables):**
+  - Mã nguồn thực thi hoàn chỉnh bằng Python ([`main.py`](./main.py), [`node.py`](./node.py), [`transport.py`](./transport.py)).
+  - Nhật ký thực thi bầu cử (Console Election Trace Log).
+  - Báo cáo thiết kế kiến trúc 2 trang ([`REPORT.md`](./REPORT.md)).
+- **Thang điểm đánh giá (Grading Rubric — 10 điểm):**
+  - Election Protocol Logic: **40%**
+  - Automated Failure Detection: **30%**
+  - Execution Trace Output: **20%**
+  - Architectural Design Report: **10%**
+
+---
+
+### 2. Cấu trúc thư mục dự án
+
+```text
+.
+├── transport.py                         # Lớp tiện ích gửi/nhận JSON qua TCP Socket
+├── node.py                              # Lớp BullyNode: máy trạng thái, TCP server, Heartbeat & Bully Election
+├── main.py                              # Kịch bản mô phỏng tự động toàn bộ vòng đời cụm 5 nút
+├── REPORT.md                            # Báo cáo thiết kế kiến trúc 2 trang (sơ đồ Mermaid & phân tích)
+├── requirements.txt                     # Khai báo phụ thuộc (chỉ dùng Python Standard Library)
+├── screenshots/
+│   └── lab4_execution_trace.png         # Ảnh chụp màn hình kết quả thực thi chương trình
+└── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
-Lab4/
-├── transport.py       # Tiện ích socket client/server, gửi/nhận JSON qua TCP
-├── node.py            # Lớp BullyNode: máy trạng thái, listener, heartbeat loop, bầu cử
-├── main.py            # Kịch bản kiểm thử tự động toàn bộ vòng đời cluster
-└── README.md          # Tài liệu hướng dẫn và báo cáo kết quả
-```
 
 ---
 
-## 3. Cách chạy mô phỏng
+### 3. Hướng dẫn cài đặt và chạy chương trình
 
-1. Mở terminal tại thư mục gốc của dự án hoặc thư mục `Lab4`.
-2. Chạy lệnh:
+#### Yêu cầu môi trường
+- **Python 3.8+** (không yêu cầu cài đặt thư viện bên thứ ba; chương trình chỉ dùng thư viện chuẩn: `socket`, `threading`, `json`, `time`).
+
+#### Các bước cài đặt & thực thi
+1. Clone repository về máy:
    ```bash
-   python Lab4/main.py
+   git clone https://github.com/vgh203/INT1405-Lab04-Leader-Election.git
+   cd INT1405-Lab04-Leader-Election
    ```
-3. Quan sát log trên màn hình:
-   - **Giai đoạn 1**: Khởi tạo 5 node, xác nhận Leader ban đầu là $P_5$.
-   - **Giai đoạn 2**: Giả lập $P_5$ bị sập đột ngột (`crash()`).
-   - **Giai đoạn 3**: Các node phát hiện timeout, trao đổi `ELECTION` $\to$ `OK`, và $P_4$ phát bản tin `COORDINATOR`.
-   - **Giai đoạn 4**: Kiểm định trạng thái cuối cùng, xác nhận toàn bộ node sống ($P_1, P_2, P_3, P_4$) hội tụ về $P_4$.
+2. (Tùy chọn) Kiểm tra phụ thuộc:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Chạy chương trình mô phỏng:
+   ```bash
+   python main.py
+   ```
+4. Quan sát 4 giai đoạn tự động trên console:
+   - **Phase 1:** Khởi tạo 5 node $P_1..P_5$ trên cổng `5001..5005`, kiểm tra trạng thái ban đầu (tất cả trỏ về Leader $P_5$).
+   - **Phase 2:** Giả lập sự cố dừng Leader $P_5$ (`crash()`).
+   - **Phase 3:** Các node phát hiện timeout Heartbeat, trao đổi `ELECTION` / `OK` theo thuật toán Bully và $P_4$ phát bản tin `COORDINATOR`.
+   - **Final State Verification:** Xác nhận toàn bộ node sống ($P_1..P_4$) hội tụ về Leader mới $P_4$ (`TEST PASSED`).
 
 ---
 
-## 4. Nhật ký thực thi mẫu (Trace Log)
+### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-```
-[INITIAL STATE CHECK]
-Node P1 -> Current Leader: P5 | State: NORMAL
-Node P2 -> Current Leader: P5 | State: NORMAL
-Node P3 -> Current Leader: P5 | State: NORMAL
-Node P4 -> Current Leader: P5 | State: NORMAL
-Node P5 -> Current Leader: P5 | State: NORMAL
+![Lab 04 Execution Trace](./screenshots/lab4_execution_trace.png)
 
-[PHASE 2] SIMULATING LEADER FAILURE: Killing Node P5...
-[P5] CRASHED / STOPPED RESPONDING!
-
-[P1] Leader P5 TIMEOUT (3 missed pings)! Initiating election...
-[P1] Starting Bully Election...
-[P1] Sending ELECTION to higher node P2
-[P2] Received ELECTION from P1 -> Replying OK
-[P2] Starting Bully Election...
-[P2] Sending ELECTION to higher node P3
-[P3] Received ELECTION from P2 -> Replying OK
-[P3] Starting Bully Election...
-[P3] Sending ELECTION to higher node P4
-[P4] Received ELECTION from P3 -> Replying OK
-[P4] Starting Bully Election...
-[P4] Sending ELECTION to higher node P5
-[P4] No OK received from higher nodes. Winning election!
-[P4] *** BECOMING LEADER! Broadcasting COORDINATOR to cluster ***
-[P1] Acknowledged new Leader P4
-[P2] Acknowledged new Leader P4
-[P3] Acknowledged new Leader P4
-
-[FINAL STATE VERIFICATION]
-Living Node P1 -> Leader: P4 | State: NORMAL | OK: True
-Living Node P2 -> Leader: P4 | State: NORMAL | OK: True
-Living Node P3 -> Leader: P4 | State: NORMAL | OK: True
-Living Node P4 -> Leader: P4 | State: LEADER | OK: True
-Dead Node P5 -> is_alive: False | State: DEAD
-
->>> TEST PASSED: All living nodes (P1..P4) successfully elected and converged on P4 as new Leader! <<<
-```
+> Xem thêm báo cáo thiết kế kiến trúc chi tiết tại [`REPORT.md`](./REPORT.md).

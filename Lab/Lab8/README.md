@@ -1,77 +1,85 @@
-# Lab 8 - Distributed Gossip Protocol & Quorum Key-Value Store Simulator
+# Bài tập 08 — Distributed Gossip Protocol & Quorum Key-Value Store Simulator
 
-Dự án này thực hiện Bài Lab của **Lecture 08 (Slide 36–38)** về giao thức đồn đại phân tán (**Distributed Gossip Protocol**), cơ chế bỏ phiếu đại biểu theo số đông của Gifford (**Gifford's Quorum Voting**), giao thức đồng bộ phản entropy (**Push-Pull Anti-Entropy**), và cơ chế xóa phân tán bằng giấy báo tử (**Death Certificates / Tombstones**).
+## (A) Thông tin chung
 
----
-
-## 1. Yêu cầu & Kiến trúc hệ thống (Slide 36 & 37)
-
-- **Số lượng Node**: 5 tiến trình Replica độc lập $S_1, S_2, S_3, S_4, S_5$ lắng nghe trên các cổng TCP `9001, 9002, 9003, 9004, 9005`.
-- **Cấu trúc dữ liệu bộ nhớ Key-Value**:
-  - `key -> {value, version_number, is_tombstone, ts}`
-- **Gifford's Quorum Voting**:
-  - Hỗ trợ tham số cấu hình $N_R$ (Read Quorum) và $N_W$ (Write Quorum).
-  - **Rule 1 (Read-Write Overlap)**: $N_R + N_W > N$ ($3 + 3 = 6 > 5$) $\to$ Đảm bảo ít nhất 1 node trong nhóm đọc giữ phiên bản mới nhất, tránh trả về dữ liệu cũ (*stale read*).
-  - **Rule 2 (Write-Write Overlap)**: $N_W > N / 2$ ($3 > 2.5$) $\to$ Đảm bảo 2 nhóm ghi luôn có giao điểm, ngăn chặn phân rã não (*split-brain conflicts*).
-- **Push-Pull Anti-Entropy Gossip**:
-  - Mỗi replica chạy luồng gossip nền định kỳ mỗi **2 giây**, ngẫu nhiên chọn một replica khác để bắt tay trao đổi hai chiều (*Push-Pull*).
-  - Giải quyết xung đột: so khớp `(version, is_tombstone, value)`, phiên bản cao hơn luôn thắng.
-- **Tombstones (Death Certificates)**:
-  - Khi thực hiện xóa, node không xóa bỏ hẳn key khỏi RAM (tránh hiện tượng recreation hazard khi anti-entropy trao đổi lại).
-  - Hệ thống ghi một bản ghi đặc biệt với cờ `is_tombstone = True` và tăng `version` lên, lan truyền qua gossip để toàn bộ cluster nhất quán xóa key.
-  - Sau thời gian dọn rác $T_{cleanup}$, các tombstone cũ mới được thu hồi.
+| Hạng mục | Thông tin chi tiết |
+| :--- | :--- |
+| **Trường / Khoa** | Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh |
+| **Môn học phần** | INT1405 Hệ thống Phân tán |
+| **Mã sinh viên** | `N23DCCN163` |
+| **Họ và tên** | Võ Gia Huy |
+| **Email trường cung cấp** | `n23dccn163@student.ptithcm.edu.vn` *(tài khoản GitHub tạo repo: `vgh203`)* |
+| **Nhóm bài tập** | Group 2 — Midterm Exam Labs (Bài tập cuối Lecture 08) |
 
 ---
 
-## 2. Cấu trúc mã nguồn
+## (B) Mô tả bài tập, Hướng dẫn cài đặt & Minh chứng thực thi
 
+### 1. Thông tin mô tả bài tập (Chương 08 — Lecture 08: Consistency Protocols and Quorum Systems, Slide 36–38)
+
+- **Tên bài tập:** Practical Lab Assignment — Distributed Gossip Protocol & Quorum Key-Value Store Simulator.
+- **Mục tiêu & Yêu cầu kỹ thuật như đã giao:**
+  1. **Kiến trúc (Architecture):** Khởi tạo **5 tiến trình Replica Server độc lập** ($S_1..S_5$) giao tiếp qua TCP/UDP Sockets (cổng `9001..9005`). Cấu trúc bộ nhớ Key-Value tại mỗi nút: `key -> {value, version_number, is_tombstone}`.
+  2. **Bỏ phiếu Quorum Gifford (Gifford's Quorum Voting):** Hỗ trợ cấu hình ngưỡng đọc $N_R$ và ghi $N_W$ thỏa quy tắc giao nhau $N_R + N_W > N$ và $N_W > N/2$; thao tác đọc kiểm tra số phiên bản từ nhóm đọc và trả về đối tượng có **version cao nhất**.
+  3. **Đồng bộ Push-Pull Anti-Entropy Gossip:** Mỗi replica chạy luồng nền định kỳ **mỗi 2 giây**, chọn ngẫu nhiên một peer để trao đổi đồng bộ trạng thái hai chiều (Push-Pull Anti-Entropy).
+  4. **Xử lý xóa phân tán bằng Tombstones (Death Certificates):** Xóa dữ liệu bằng cách ghi bản ghi đánh dấu `is_tombstone = True` với version tăng lên và lan truyền qua Gossip để toàn cụm hội tụ mà không xảy ra nghịch lý hồi sinh dữ liệu cũ.
+- **Sản phẩm bàn giao (Key Deliverables):**
+  - Mã nguồn Replica & Client Proxy ([`gossip.py`](./gossip.py), [`main.py`](./main.py)).
+  - Nhật ký hội tụ Anti-Entropy & Tombstone Trace Log khớp Slide 38.
+  - Báo cáo thiết kế ([`REPORT.md`](./REPORT.md)).
+- **Thang điểm đánh giá (Grading Rubric — 10 điểm):**
+  - Gifford Quorum Voting Implementation: **35%**
+  - Anti-Entropy Sync Logic: **30%**
+  - Tombstone Handling: **25%**
+  - Documentation & Design Report: **10%**
+
+---
+
+### 2. Cấu trúc thư mục dự án
+
+```text
+.
+├── gossip.py                            # Lõi 5 Replica TCP Server, Gifford Quorum, Push-Pull Gossip & Web Dashboard
+├── main.py                              # Kịch bản kiểm thử tự động Console Trace khớp Slide 38
+├── REPORT.md                            # Báo cáo thiết kế kiến trúc Quorum, Anti-Entropy & Tombstones
+├── requirements.txt                     # Khai báo phụ thuộc (chỉ dùng Python Standard Library)
+├── screenshots/
+│   └── lab8_execution_trace.png         # Ảnh chụp màn hình thực thi Quorum Write, Gossip & Tombstone
+└── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
-Lab8/
-├── gossip.py          # Lõi giao thức: Replica TCP Server, Push-Pull, Quorum, Web UI Dashboard
-├── main.py            # Kịch bản kiểm thử tự động trên console mô phỏng chính xác Slide 38
-└── README.md          # Tài liệu đặc tả kiến trúc và báo cáo thực nghiệm
-```
 
 ---
 
-## 3. Hướng dẫn chạy chương trình
+### 3. Hướng dẫn cài đặt và chạy chương trình
 
-### Cách 1: Chạy kiểm thử tự động trên Console (Khuyến nghị)
-Chạy script kiểm thử:
-```bash
-python Lab8/main.py
-```
-Toàn bộ kịch bản từ ghi Quorum ($N_W=3$) $\to$ phát hiện replica cũ ($S_4, S_5$) $\to$ lan truyền Anti-Entropy $\to$ Xóa Tombstone $\to$ Hội tụ 100% sẽ tự động thực thi và in trace log ra màn hình.
+#### Yêu cầu môi trường
+- **Python 3.8+** (không yêu cầu thư viện bên thứ ba; dùng hoàn toàn thư viện chuẩn Python).
 
-### Cách 2: Trải nghiệm qua Web Dashboard trực quan
-Chạy web server:
-```bash
-python Lab8/gossip.py --port 8080
-```
-Mở trình duyệt tại `http://localhost:8080` để:
-- Điều chỉnh trực quan $N_R, N_W$ và xem kiểm tra tức thì Rule 1, Rule 2.
-- Nhập Write / Read / Delete dữ liệu.
-- Xem trạng thái bộ nhớ từng replica theo thời gian thực (đánh dấu thẻ *fresh / stale / tombstone*).
-- Mô phỏng crash / recover từng node hoặc bấm nút **▶ Chạy demo slide 38**.
-
----
-
-## 4. Đối chiếu kết quả thực thi với Slide 38
-
-| Bước thực thi trong Slide 38 | Kết quả thực tế từ chương trình (`Lab8/main.py`) | Trạng thái |
-|---|---|:---:|
-| `[CLIENT] Write key='user1' val='Bob' (NW=3)` | `[CLIENT] Write key='user1' val='Bob' (NW=3)` | ✅ Đạt |
-| `[S1] Write ACK Ver 1 \| [S2] Write ACK Ver 1 \| [S3] Write ACK Ver 1` | `[S1] Write ACK Ver 1 \| [S2] Write ACK Ver 1 \| [S3] Write ACK Ver 1` | ✅ Đạt |
-| `[SYSTEM] Write Committed. S4 and S5 are stale (Ver 0).` | `[SYSTEM] Write Committed. S4 and S5 are stale (Ver 0).` | ✅ Đạt |
-| `[GOSSIP] S3 initiates Push-Pull Anti-Entropy with S4...` | `[GOSSIP] S4 initiates Push-Pull Anti-Entropy with S3...` | ✅ Đạt |
-| `[S4] Memory State Updated -> key='user1' val='Bob' (Ver 1)` | `[S4] Memory State Updated -> key='user1' val='Bob' (Ver 1)` | ✅ Đạt |
-| `[CLIENT] Delete key='user1' -> Written as Tombstone (Ver 2)` | `[CLIENT] Delete key='user1' -> Written as Tombstone (Ver 2)` | ✅ Đạt |
-| `[SYSTEM] All nodes successfully converged via Tombstone gossip.` | `[SYSTEM] All nodes successfully converged via Tombstone gossip.` | ✅ Đạt |
+#### Các bước cài đặt & thực thi
+1. Clone repository về máy:
+   ```bash
+   git clone https://github.com/vgh203/INT1405-Lab08-Gossip-Quorum.git
+   cd INT1405-Lab08-Gossip-Quorum
+   ```
+2. (Tùy chọn) Kiểm tra phụ thuộc:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. **Cách 1 — Chạy kiểm thử tự động trên Console (khớp kịch bản Slide 38):**
+   ```bash
+   python main.py
+   ```
+   Chương trình tự khởi chạy 5 tiến trình $S_1..S_5$, thực hiện ghi Quorum `Write key='user1' val='Bob' (NW=3)`, chờ lan truyền Push-Pull Anti-Entropy tới $S_4, S_5$, sau đó thực hiện `Delete key='user1'` bằng Tombstone (`Ver 2`) và kiểm chứng 5/5 nút hội tụ hoàn toàn.
+4. **Cách 2 — Khởi chạy Web Dashboard trực quan:**
+   ```bash
+   python gossip.py --port 8080
+   ```
+   Mở trình duyệt tại `http://localhost:8080` để cấu hình $N_R, N_W$, thực hiện Write/Read/Delete, mô phỏng crash/recover nút và quan sát trạng thái bộ nhớ từng replica theo thời gian thực.
 
 ---
 
-## 5. Thang điểm đánh giá (Grading Rubric)
-- **Gifford Quorum Voting Implementation (35%)**: Đạt $N_R + N_W > N$ và $N_W > N/2$, hỗ trợ chọn replica linh hoạt.
-- **Anti-Entropy Sync Logic (30%)**: Đạt cơ chế trao đổi Push-Pull 2 chiều định kỳ 2 giây.
-- **Tombstone Handling (25%)**: Đạt việc gắn cờ Death Certificate, giải quyết Recreation Paradox và thu gom rác sau $T_{cleanup}$.
-- **Documentation (10%)**: Đạt tài liệu đặc tả đầy đủ và hướng dẫn chạy 2 chế độ.
+### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
+
+![Lab 08 Execution Trace](./screenshots/lab8_execution_trace.png)
+
+> Xem thêm báo cáo thiết kế chi tiết tại [`REPORT.md`](./REPORT.md).

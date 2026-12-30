@@ -1,8 +1,10 @@
 # 🧪 Practical Labs — Hệ Thống Phân Tán
 
-**Sinh viên:** Võ Gia Huy — N23DCCN163  
+**Trường:** Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh  
+**Sinh viên:** Võ Gia Huy — `N23DCCN163`  
+**Email trường:** `n23dccn163@student.ptithcm.edu.vn`  
 **Lớp:** D23CQCNPMN02-N  
-**Môn học:** Hệ Thống Phân Tán
+**Môn học:** INT1405 Hệ Thống Phân Tán
 
 ---
 
@@ -19,6 +21,18 @@
 | [Lab 8](./Lab8/) | Distributed Gossip & Quorum Simulator | Python · TCP Sockets · Multiprocessing | ✅ Hoàn thành |
 | [Lab 9](./Lab9/) | Secure RPC & KDC Authentication Proxy | Python · AES-CBC · HMAC-SHA256 · Sockets | ✅ Hoàn thành |
 | [Lab 10](./Lab10/) | Secure Group Multicast & ABAC Policy Simulator | Python · LKH Binary Tree · AES-GCM · ABAC | ✅ Hoàn thành |
+| [Lab 11](./Lab11/) | RESTful Order Management & OpenAPI 3.0 Simulator | Python · Flask · HATEOAS · JWT · OpenAPI 3.0 | ✅ Hoàn thành |
+
+### 📦 6 Repository độc lập nộp Bài Giữa kỳ (Group 2 — Midterm Exam Labs)
+
+| Bài tập | Standalone GitHub Repository |
+| :---: | :--- |
+| **Bài tập 04** | https://github.com/vgh203/INT1405-Lab04-Leader-Election |
+| **Bài tập 05** | https://github.com/vgh203/INT1405-Lab05-Two-Phase-Commit |
+| **Bài tập 08** | https://github.com/vgh203/INT1405-Lab08-Gossip-Quorum |
+| **Bài tập 09** | https://github.com/vgh203/INT1405-Lab09-Secure-RPC-KDC |
+| **Bài tập 10** | https://github.com/vgh203/INT1405-Lab10-Secure-Multicast-LKH |
+| **Bài tập 11** | https://github.com/vgh203/INT1405-Lab11-RESTful-Order-OpenAPI |
 
 ---
 
@@ -191,6 +205,29 @@ Lab10/
 ├── main.py           # Entry point thực thi kiểm thử tự động
 ├── test_lab10.py     # Bộ 7 unit/integration tests tự động (pytest)
 └── README.md         # Báo cáo kỹ thuật chi tiết
+```
+
+---
+
+### 🔹 Lab 11 — RESTful Order Management & OpenAPI 3.0 Simulator
+> *Lecture 11 — Distributed Web Services & SOA Architecture*
+
+Dịch vụ RESTful đạt chuẩn **Richardson Maturity Model Level 3** (`/api/v1/orders`) với HATEOAS `_links`, JWT Auth và đặc tả OpenAPI 3.0.3 YAML:
+- **RESTful CRUD & HTTP Semantics**: Đầy đủ `GET/POST/PUT/DELETE` với mã trạng thái `200/201/204` và `400/401/403/404/409`.
+- **HATEOAS Hypermedia (`_links`)**: Sinh liên kết động theo trạng thái `CREATED -> PAID -> SHIPPED / CANCELLED` (`Pay`, `Cancel`, `Ship`).
+- **JWT Auth & RBAC**: Xác thực Bearer Token (`HS256`), kiểm tra hết hạn/chữ ký và phân quyền `admin` / `customer`.
+- **OpenAPI 3.0.3 YAML**: Đặc tả tại `openapi.yaml` cùng Swagger UI tại `/docs` và Web Dashboard tại `/`.
+
+```
+Lab11/
+├── app.py                # Flask REST API, /openapi.yaml, /docs, Web Dashboard
+├── models.py             # OrderStore, validation, state machine & HATEOAS _links
+├── auth.py               # JWT HS256 & RBAC decorator
+├── openapi.yaml          # Đặc tả hợp đồng API chuẩn OpenAPI 3.0.3
+├── main.py               # Kịch bản thực thi 16 bước HTTP Trace Log
+├── test_lab11.py         # Bộ 7 test cases tự động (pytest)
+├── REPORT.md             # Báo cáo thiết kế kiến trúc
+└── README.md             # Tài liệu hướng dẫn và minh chứng chạy
 ```
 
 ---

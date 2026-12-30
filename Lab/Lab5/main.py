@@ -15,7 +15,7 @@ def run_lab5_tests():
     print("Specification: 1 Coordinator (6000) | 3 Participants (6001..6003) | WAL fsync")
     print("=" * 65)
     
-    data_dir = 'Lab5/data'
+    data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
     # Dọn dẹp dữ liệu cũ trước khi test
     if os.path.exists(data_dir):
         shutil.rmtree(data_dir)

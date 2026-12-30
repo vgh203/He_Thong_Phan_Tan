@@ -1,0 +1,6 @@
+{"type": "START_2PC", "tx_id": 101, "participants": [1, 2, 3], "data": {"account": "Alice", "balance": 500}}
+{"type": "GLOBAL_COMMIT", "tx_id": 101}
+{"type": "START_2PC", "tx_id": 102, "participants": [1, 2, 3], "data": {"account": "Bob", "balance": 999}}
+{"type": "GLOBAL_ABORT", "tx_id": 102}
+{"type": "START_2PC", "tx_id": 103, "participants": [1, 2, 3], "data": {"account": "Charlie", "balance": 1200}}
+{"type": "GLOBAL_COMMIT", "tx_id": 103}

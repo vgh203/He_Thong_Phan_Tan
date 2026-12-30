@@ -1,0 +1,6 @@
+{"type": "PREPARED", "tx_id": 101, "data": {"account": "Alice", "balance": 500}}
+{"type": "COMMITTED", "tx_id": 101}
+{"type": "ABORTED", "tx_id": 102, "reason": "Validation failed"}
+{"type": "ABORTED", "tx_id": 102}
+{"type": "PREPARED", "tx_id": 103, "data": {"account": "Charlie", "balance": 1200}}
+{"type": "COMMITTED", "tx_id": 103}
