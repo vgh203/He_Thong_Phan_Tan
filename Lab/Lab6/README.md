@@ -44,7 +44,7 @@
 ├── REPORT.md                            # Báo cáo phân tích toán học các cấu hình Quorum (N=5)
 ├── requirements.txt                     # Danh sách thư viện kiểm thử (pytest)
 ├── screenshots/
-│   ├── lab6_quorum_trace.png            # Ảnh chụp màn hình thực thi các kịch bản kiểm định Quorum
+│   ├── lab6_quorum_trace.png            # Ảnh chụp màn hình đầy đủ 4 nhóm kịch bản kiểm định Quorum
 │   └── lab6_pytest_results.png          # Ảnh chụp màn hình kết quả pytest (6/6 PASSED)
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```

@@ -49,7 +49,7 @@
 ├── REPORT.md                            # Báo cáo phân tích RPC marshaling, Chord DHT và DNS
 ├── requirements.txt                     # Danh sách thư viện cần thiết
 ├── screenshots/
-│   └── lab2_rpc_chord_dns_trace.png     # Ảnh chụp màn hình thực thi TCP RPC, Chord DHT & DNS trace
+│   └── lab2_rpc_chord_dns_trace.png     # Ảnh chụp màn hình đầy đủ TCP RPC, Chord DHT & DNS trace
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
 
