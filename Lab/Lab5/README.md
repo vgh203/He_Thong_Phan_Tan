@@ -81,7 +81,7 @@
 4. Kết quả thực thi:
    - **Scenario 1 (`Tx 101` — Normal Commit):** Toàn bộ $P_1, P_2, P_3$ bỏ phiếu `VOTE_COMMIT` $\to$ `GLOBAL_COMMIT`.
    - **Scenario 2 (`Tx 102` — Abort on Lock Conflict):** $P_3$ từ chối (`VOTE_ABORT`) $\to$ `GLOBAL_ABORT`, rollback sạch sẽ trên toàn cụm.
-   - **Scenario 3 (`Tx 103` — Crash & WAL Recovery):** $P_2$ bị crash sau khi ghi `PREPARED`, khởi động lại đọc `wal_p2.log`, gửi `DECISION_QUERY` lên Coordinator và hoàn tất `COMMITTED` 100% nguyên tử.
+   - **Scenario 3 (`Tx 103` — Crash & WAL Recovery):** $P_2$ bị crash sau khi ghi `PREPARED`, khởi động lại đọc `wal_p2.log`, gửi `DECISION_QUERY` lên Coordinator và cập nhật lại trạng thái `COMMITTED`.
    - Các tệp WAL mới nhất được ghi đồng bộ tại thư mục `./data/` (bản mẫu sẵn có tại `./sample_wal_logs/`).
 
 ---

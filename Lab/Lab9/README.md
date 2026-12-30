@@ -26,7 +26,7 @@
   5. **Chống phát lại (Anti-Replay Protection):** Xác minh mã Nonce duy nhất trên từng gói RPC để phát hiện và chặn đứng các cuộc tấn công phát lại (*Replay Attack*).
 - **Sản phẩm bàn giao (Key Deliverables):**
   - Mã nguồn mô phỏng 3 tiến trình + lớp `SecureRPCProxy` + Web/Desktop Dashboard + bộ test `pytest`.
-  - Nhật ký thực thi RPC bảo mật & mô phỏng tấn công khớp 100% Slide 40.
+  - Nhật ký thực thi RPC bảo mật và kiểm thử chống tấn công theo mẫu Slide 40.
   - Báo cáo bảo mật ([`REPORT.md`](./REPORT.md)).
 - **Thang điểm đánh giá (Grading Rubric — 10 điểm):**
   - KDC Handshake & Ticket Generation: **35%**

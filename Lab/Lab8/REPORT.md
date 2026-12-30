@@ -62,5 +62,5 @@ Nếu một bản sao xóa trực tiếp `del store[key]` khỏi bộ nhớ, ở
 
 - **Gifford Quorum Voting Implementation (35%):** Hỗ trợ cấu hình $N_R, N_W$, kiểm tra quy tắc giao nhau và chọn phiên bản cao nhất khi đọc.
 - **Anti-Entropy Sync Logic (30%):** Đồng bộ Push-Pull 2 chiều định kỳ 2 giây trên kết nối TCP socket giữa 5 tiến trình.
-- **Tombstone Handling (25%):** Xóa an toàn bằng Death Certificates, hội tụ 100% trên toàn bộ 5 bản sao và có cơ chế dọn rác $T_{\text{cleanup}}$.
+- **Tombstone Handling (25%):** Xóa bằng Death Certificates để tránh hiện tượng hồi sinh bản ghi cũ khi gossip, có dọn rác theo ngưỡng $T_{\text{cleanup}}$.
 - **Documentation (10%):** Báo cáo kiến trúc, trace log khớp Slide 38 và giao diện Web Dashboard trực quan.

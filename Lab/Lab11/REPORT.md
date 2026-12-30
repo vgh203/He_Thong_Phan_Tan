@@ -9,7 +9,7 @@
 
 ## 1. Kiến trúc RESTful & Mô hình trưởng thành Richardson (Level 3)
 
-Dịch vụ quản lý đơn hàng (`/api/v1/orders`) được thiết kế đạt **Richardson Maturity Model Level 3** (vượt chuẩn Level 2+ yêu cầu):
+Dịch vụ quản lý đơn hàng (`/api/v1/orders`) được thiết kế theo mô hình **Richardson Maturity Model Level 3**:
 
 - **Level 1 — Resources:** Mọi thực thể được định danh rõ bằng danh từ số nhiều dạng phân cấp: `/api/v1/orders`, `/api/v1/orders/{order_id}`.
 - **Level 2 — HTTP Verbs & Status Semantics:** Ánh xạ chính xác phương thức HTTP (`GET`, `POST`, `PUT`, `DELETE`) và tập mã trạng thái phản hồi chuẩn RFC 9110:
@@ -67,4 +67,4 @@ Tệp [`openapi.yaml`](./openapi.yaml) định nghĩa hợp đồng API đầy �
 - **RESTful Resource Design & HTTP Verb Semantics (35%):** Đầy đủ `GET`, `POST`, `PUT`, `DELETE` trên `/api/v1/orders` với mã trạng thái `200/201/204` và `400/401/403/404/409`.
 - **HATEOAS Hypermedia Links & State Transitions (25%):** Sinh động `_links` cho `Pay`, `Cancel`, `Ship`, `Update`, `Delete` và chặn mọi chuyển trạng thái sai bằng `409 Conflict`.
 - **JWT Auth & Security:** Đầy đủ cấp phát, kiểm tra chữ ký, kiểm tra hết hạn (`401`) và phân quyền RBAC (`403`).
-- **OpenAPI 3.0 YAML & HTTP Execution Trace Log:** Tệp `openapi.yaml` chuẩn 3.0.3, 16 bước trace log thực thi qua HTTP thật (`main.py`), 7/7 test cases `pytest` đạt 100%.
+- **OpenAPI 3.0 YAML & HTTP Execution Trace Log:** Có tệp `openapi.yaml` (3.0.3), script chạy 16 bước gọi HTTP thực tế (`main.py`) và 7 test cases `pytest` đều pass.

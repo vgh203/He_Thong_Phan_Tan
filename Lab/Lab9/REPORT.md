@@ -59,5 +59,5 @@ Hệ thống đã được kiểm thử cả bằng mô phỏng end-to-end (`mai
 
 - **KDC Handshake & Ticket Generation (35%):** Cấp vé và khóa phiên 256-bit chuẩn Needham-Schroeder.
 - **AES Encryption & HMAC Channel Security (30%):** AES-256-CBC (PKCS#7, IV ngẫu nhiên) kết hợp Encrypt-then-MAC HMAC-SHA256.
-- **Nonce Replay Mitigation (25%):** Phát hiện và loại bỏ 100% gói tin phát lại.
-- **Documentation & Code Structure (10%):** Phân tách rõ 8 module, có Web Dashboard, Desktop GUI, bộ test `pytest` và trace log khớp 100% Slide 40.
+- **Nonce Replay Mitigation (25%):** Lưu vết các Nonce đã xử lý để phát hiện và từ chối gói tin phát lại.
+- **Documentation & Code Structure (10%):** Chia module rõ ràng theo chức năng, kèm bộ kiểm thử `pytest`, giao diện quan sát và log theo mẫu Slide 40.

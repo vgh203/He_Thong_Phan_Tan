@@ -60,7 +60,7 @@ Trong **Kịch bản 3 (Tx 103)**, hệ thống bơm lỗi (*fault injection*) �
    - Phát hiện **Tx 103** dừng lại ở trạng thái **`PREPARED` (In-Doubt)**.
    - Gửi yêu cầu **`DECISION_QUERY`** tới Coordinator (`127.0.0.1:6000`).
 4. Coordinator tra cứu `wal_coordinator.log`, phản hồi `GLOBAL_COMMIT`.
-5. $P_2$ ghi `COMMITTED` vào WAL và cập nhật dữ liệu `{'account': 'Charlie', 'balance': 1200}` vào `data_store`, bảo đảm tính **Nguyên tử (Atomicity)** 100%.
+5. $P_2$ ghi `COMMITTED` vào WAL và cập nhật dữ liệu `{'account': 'Charlie', 'balance': 1200}` vào `data_store`, giữ tính nguyên tử (Atomicity) giữa các nút.
 
 ### Phân tích hạn chế Blocking của 2PC
 Nếu Coordinator sập ở trạng thái `WAIT` sau khi tất cả Participant đã `PREPARED` và chưa có quyết định nào được phát ra, các Participant phải chờ Coordinator phục hồi (tính chất *blocking* của 2PC, vốn chỉ có thể khắc phục bằng 3PC hoặc Paxos/Raft Commit).

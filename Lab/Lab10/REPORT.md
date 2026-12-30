@@ -1,8 +1,9 @@
 # BÁO CÁO THIẾT KẾ VÀ KIỂM THỬ HỆ THỐNG
 ## LAB 10: SECURE GROUP MULTICAST & ABAC POLICY SIMULATOR
-**Môn học:** Hệ thống phân tán (Distributed Systems) — Lecture 10 (Slides 36–40)  
-**Tác giả:** Nhóm thực hiện / Sinh viên thực hiện  
-**Ngôn ngữ triển khai:** Python 3.14 (Thư viện chuẩn, `cryptography`, `Flask`)
+**Trường:** Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh  
+**Môn học:** INT1405 Hệ thống Phân tán — Lecture 10 (Slides 36–40)  
+**Sinh viên thực hiện:** Võ Gia Huy — MSSV: `N23DCCN163` — Email: `n23dccn163@student.ptithcm.edu.vn`  
+**Môi trường triển khai:** Python 3.13 (`cryptography`, `Flask`, `pytest`)
 
 ---
 
@@ -274,7 +275,7 @@ Khi chạy lệnh `python simulation.py`, màn hình Console xuất ra chính x�
 ## 9. HƯỚNG DẪN CÀI ĐẶT & CHẠY CHƯƠNG TRÌNH
 
 ### Yêu cầu môi trường:
-- Python 3.10+ (Đã kiểm thử tối ưu trên Python 3.14).
+- Python 3.10+ (đã chạy kiểm thử trên Python 3.13).
 - Thư viện yêu cầu: `cryptography`, `flask`, `flask-cors`, `pytest`.
 
 ### Các lệnh thực thi:
@@ -305,10 +306,10 @@ python client.py --id CLIENT_3 --role Subscriber --action join --port 9999
 
 ## 10. KẾT LUẬN
 
-Hệ thống đã triển khai đầy đủ và chính xác 100% các yêu cầu kỹ thuật và phương pháp luận mật mã được trình bày trong Lecture 10:
-- Cấu trúc cây LKH đạt chuẩn nhị phân $d=2, N=8, h=3$ với cơ chế Dynamic Rekeying tối ưu $O(\log N)$.
-- Đảm bảo trọn vẹn cả hai thuộc tính an toàn nhóm: **Forward Secrecy** ($h=3$ khối khi JOIN) và **Backward Secrecy** ($d \times h = 6$ khối khi LEAVE).
-- Cơ chế mã hóa xác thực AES-256-GCM bảo vệ toàn diện dữ liệu multicast nhóm.
-- Bộ máy ABAC thực thi nghiêm ngặt các ràng buộc về vai trò chủ thể và khung giờ làm việc.
-- Nhật ký hoạt động chuẩn hóa khớp hoàn toàn Slide 39 cùng Dashboard trực quan hóa hiện đại.
+Chương trình đã cài đặt các thành phần chính theo yêu cầu của Lecture 10:
+- Cây khóa nhị phân LKH ($d=2, N=8, h=3$) hỗ trợ cấp lại khóa động với độ phức tạp thông điệp $O(\log N)$.
+- Kiểm chứng được cả hai tính chất **Forward Secrecy** (khi `CLIENT_3` tham gia nhóm) và **Backward Secrecy** (khi `CLIENT_7` rời nhóm).
+- Mã hóa xác thực gói tin multicast bằng AES-256-GCM với khóa gốc $K_0$.
+- Kiểm soát quyền gửi bản tin qua bộ máy ABAC theo vai trò (`Publisher`) và khung giờ (`08:00 - 18:00`).
+- Nhật ký thực thi bám sát mẫu ở Slide 39 và có giao diện web hỗ trợ quan sát cây khóa.
 
