@@ -66,29 +66,14 @@ def run_simulation():
     time.sleep(0.6)
 
     print("\n--- STEP 4: MULTICAST DISPATCH UNDER NEW ROOT KEY K_0_NEW ---")
-    # Multicast delivered under K_0_New
-    clients["CLIENT_1"].publish_multicast(
-        payload="Classified Group Announcement under Root Key K_0_New.",
-        eval_time="14:15"
-    )
-    time.sleep(0.6)
-
-    # Save the latest multicast message received for verification
-    latest_packet = None
-    if clients["CLIENT_1"].received_messages:
-        latest_msg = clients["CLIENT_1"].received_messages[-1]
-    # Grab packet directly from server history or broadcast for exact nonce/ct
-    with server.clients_lock:
-        pass
-
-    # Retrieve latest packet info from client 1
-    # We can also do a fresh publish to capture raw packet for explicit verification
+    # Multicast delivered under updated Root Key K_0_New (captures raw packet for verification)
     new_test_packet = server.dispatch_multicast_direct(
         client_id="CLIENT_1",
-        payload="Verification Message under K_0_New",
+        payload="Classified Group Announcement under Root Key K_0_New.",
         role="Publisher",
-        eval_time="15:00"
+        eval_time="14:15"
     )["packet"]
+    time.sleep(0.5)
 
     print("\n" + "=" * 80)
     print("                     VERIFICATION CHECKLIST (SLIDE 39)")

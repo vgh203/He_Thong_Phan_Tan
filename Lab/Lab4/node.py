@@ -175,14 +175,17 @@ class BullyNode:
             self._log(f"Timeout waiting for P{highest} -> NEW LEADER!")
             self._declare_leader()
         else:
-            # Đã nhận ít nhất 1 OK từ node cao hơn -> Chờ COORDINATOR
+            # Chỉ chuyển sang WAIT_COORDINATOR nếu vẫn đang ở ELECTING
+            # (tránh ghi đè trạng thái NORMAL khi node cao hơn đã phát COORDINATOR trước đó)
             with self.lock:
+                if self.state != 'ELECTING':
+                    return
                 self.state = 'WAIT_COORDINATOR'
             self._log("Waiting for COORDINATOR announcement from higher node...")
             # Chờ tối đa 2.5s, nếu không thấy leader mới thông báo thì khởi động bầu cử lại
             time.sleep(2.5)
             with self.lock:
-                if self.state == 'WAIT_COORDINATOR':
+                if self.state == 'WAIT_COORDINATOR' and self.is_alive:
                     self._log("Timeout waiting for COORDINATOR! Restarting election...")
                     threading.Thread(target=self.start_election, daemon=True).start()
 
@@ -194,12 +197,12 @@ class BullyNode:
             self.state = 'LEADER'
             
         self._log(f"*** BECOMING LEADER! Broadcasting COORDINATOR to cluster ***")
-        others = [f"P{pid}" for pid in range(1, self.total_nodes + 1) if pid != self.node_id]
+        lower_nodes = list(range(1, self.node_id))
+        others = [f"P{pid}" for pid in lower_nodes]
         self._log(f"Broadcast COORDINATOR victory to {', '.join(others)}")
-        for pid in range(1, self.total_nodes + 1):
-            if pid != self.node_id:
-                p_host, p_port = self.peers[pid]
-                send_async(p_host, p_port, {'type': 'COORDINATOR', 'leader': self.node_id, 'sender': self.node_id})
+        for pid in lower_nodes:
+            p_host, p_port = self.peers[pid]
+            send_async(p_host, p_port, {'type': 'COORDINATOR', 'leader': self.node_id, 'sender': self.node_id})
 
     def crash(self):
         """Giả lập tiến trình bị crash / tắt đột ngột."""

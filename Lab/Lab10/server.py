@@ -345,7 +345,8 @@ class KeyServer:
         payload_bytes = payload.encode("utf-8")
         nonce, ciphertext = encrypt_aes_gcm(root_key, payload_bytes)
 
-        self._log("[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0.")
+        key_label = "K_0_New" if "K_0_New" in payload else "K_0"
+        self._log(f"[KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key {key_label}.")
 
         packet = {
             "type": "MULTICAST_DISPATCH",

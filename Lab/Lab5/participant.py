@@ -185,8 +185,9 @@ class Participant:
         self._log(f"Recv GLOBAL_COMMIT -> Commit -> Reply ACK")
 
     def _apply_abort(self, tx_id):
-        # Ghi durable ABORTED vào WAL
-        self.wal.append({'type': 'ABORTED', 'tx_id': tx_id})
+        # Tránh ghi trùng bản ghi ABORTED nếu node đã tự ghi lúc vote VOTE_ABORT
+        if self.tx_states.get(tx_id) != 'ABORTED':
+            self.wal.append({'type': 'ABORTED', 'tx_id': tx_id})
         self.tx_states[tx_id] = 'ABORTED'
         self.pending_updates.pop(tx_id, None)
         self._log(f"Recv GLOBAL_ABORT -> Rollback -> Reply ACK")

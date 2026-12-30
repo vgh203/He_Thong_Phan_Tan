@@ -38,18 +38,28 @@ def run_lab8_simulation():
     time.sleep(0.5)
 
     print("=" * 65)
-    print("[PHASE 1] QUORUM WRITE & ANTI-ENTROPY GOSSIP CONVERGENCE")
+    print("[PHASE 1] QUORUM WRITE (NW=3), QUORUM READ (NR=3) & ANTI-ENTROPY GOSSIP")
     print("=" * 65)
     cl.write("user1", "Bob")
+
+    # Immediately verify Read Quorum (NR=3) resolves highest version even while S4/S5 are stale
+    cl.cfg["select"] = "random"
+    read_res = cl.read("user1")
+    assert read_res["ok"] and read_res["version"] == 1, f"Quorum Read failed: {read_res}"
+    cl.cfg["select"] = "sequential"
+
     cl._wait("user1", secs=15)
     time.sleep(1.0)
 
     print("\n" + "=" * 65)
-    print("[PHASE 2] DISTRIBUTED DELETION VIA TOMBSTONES")
+    print("[PHASE 2] DISTRIBUTED DELETION VIA TOMBSTONES & READ VERIFICATION")
     print("=" * 65)
     cl.write("user1", None, tombstone=True)
     cl._wait("user1", secs=15)
     time.sleep(1.0)
+
+    read_after_del = cl.read("user1")
+    assert read_after_del["ok"] and read_after_del["version"] == 2 and "DELETED" in read_after_del["msg"]
 
     print("\n" + "=" * 65)
     print("[FINAL STATE VERIFICATION ACROSS ALL REPLICAS]")
