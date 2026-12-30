@@ -1,0 +1,48 @@
+==============================================================================
+LAB 11: RESTful ORDER MANAGEMENT & OPENAPI 3.0 SIMULATOR
+Richardson Level 3 (REST + HTTP Semantics + HATEOAS _links) | JWT Auth | OpenAPI 3.0
+==============================================================================
+[OPENAPI] GET    /openapi.yaml                  -> HTTP 200 OK (12536 bytes, OpenAPI 3.0.3)
+[AUTH-01] GET    /api/v1/orders (no token)      -> HTTP 401 UNAUTHORIZED
+        Error (Unauthorized): Missing or malformed Authorization header. Expected 'Bearer <token>'.
+[AUTH-02] POST   /api/v1/auth/token             -> HTTP 200 OK
+        JWT Issued | User: admin (role=admin) | Token: eyJhbGciOiJIUzI1NiIsInR5cC...
+[AUTH-03] POST   /api/v1/auth/token             -> HTTP 200 OK
+        JWT Issued | User: customer (role=customer) | Token: eyJhbGciOiJIUzI1NiIsInR5cC...
+[AUTH-04] GET    /api/v1/orders (tampered JWT)  -> HTTP 401 UNAUTHORIZED
+        Error (Unauthorized): Invalid JWT token: Signature verification failed
+------------------------------------------------------------------------------
+[REST-01] POST   /api/v1/orders (invalid)       -> HTTP 400 BAD REQUEST
+        Error (Bad Request): Field 'customer_name' is required and must be a non-empty string.
+[REST-02] POST   /api/v1/orders                 -> HTTP 201 CREATED
+        Location: /api/v1/orders/1001
+        Order #1001 | State: CREATED | Total: $300.00 | _links: [cancel, collection, delete, pay, self, update]
+[REST-03] GET    /api/v1/orders/1001            -> HTTP 200 OK
+        Order #1001 | State: CREATED | Total: $300.00 | _links: [cancel, collection, delete, pay, self, update]
+[REST-04] PUT    /api/v1/orders/1001            -> HTTP 200 OK
+        Order #1001 | State: CREATED | Total: $360.00 | _links: [cancel, collection, delete, pay, self, update]
+------------------------------------------------------------------------------
+[HATEOAS] POST   /api/v1/orders/1001/ship (premature) -> HTTP 409 CONFLICT
+        Error (Conflict): Invalid state transition 'ship' for Order 1001 in status 'CREATED'. Valid actions: pay, cancel.
+[HATEOAS] POST   /api/v1/orders/1001/pay        -> HTTP 200 OK
+        Order #1001 | State: PAID | Total: $360.00 | _links: [cancel, collection, self, ship]
+[RBAC-01] POST   /api/v1/orders/1001/ship (as customer) -> HTTP 403 FORBIDDEN
+        Error (Forbidden): Role 'customer' is not authorized for this action. Required role(s): admin.
+[HATEOAS] POST   /api/v1/orders/1001/ship       -> HTTP 200 OK
+        Order #1001 | State: SHIPPED | Total: $360.00 | _links: [collection, self]
+[HATEOAS] POST   /api/v1/orders/1001/cancel (shipped) -> HTTP 409 CONFLICT
+        Error (Conflict): Invalid state transition 'cancel' for Order 1001 in status 'SHIPPED'. Valid actions: none (terminal state).
+------------------------------------------------------------------------------
+[REST-05] POST   /api/v1/orders                 -> HTTP 201 CREATED
+        Location: /api/v1/orders/1002
+        Order #1002 | State: CREATED | Total: $85.00 | _links: [cancel, collection, delete, pay, self, update]
+[HATEOAS] POST   /api/v1/orders/1002/cancel     -> HTTP 200 OK
+        Order #1002 | State: CANCELLED | Total: $85.00 | _links: [collection, delete, self]
+[REST-06] DELETE /api/v1/orders/1002            -> HTTP 204 NO CONTENT
+[REST-07] GET    /api/v1/orders/1002 (deleted)  -> HTTP 404 NOT FOUND
+        Error (Not Found): Order 1002 not found.
+[REST-08] GET    /api/v1/orders                 -> HTTP 200 OK
+        Collection Count: 1 | _links: [create, openapi, self]
+==============================================================================
+>>> ALL 16 HTTP TRACE SCENARIOS PASSED (REST + HATEOAS + JWT + OpenAPI 3.0)! <<<
+==============================================================================

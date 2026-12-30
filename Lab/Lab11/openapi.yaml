@@ -1,0 +1,463 @@
+openapi: 3.0.3
+info:
+  title: INT1405 Distributed Systems - RESTful Order Management API
+  version: 1.0.0
+  description: >
+    Richardson Maturity Model Level 3 (REST + HTTP Semantics + HATEOAS _links)
+    Order Management Simulator with JWT Bearer Authentication for Lecture 11 Lab.
+    Student: Vo Gia Huy (N23DCCN163) - PTITHCM.
+  contact:
+    name: Vo Gia Huy (N23DCCN163)
+    email: n23dccn163@student.ptithcm.edu.vn
+
+servers:
+  - url: http://127.0.0.1:5011
+    description: Local Development Server
+
+tags:
+  - name: Authentication
+    description: JWT Bearer token issuance
+  - name: Orders
+    description: RESTful CRUD operations on /api/v1/orders
+  - name: State Transitions
+    description: HATEOAS-driven order lifecycle transitions (Pay, Ship, Cancel)
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Obtain a JWT via POST /api/v1/auth/token and pass it as `Authorization: Bearer <token>`.
+
+  schemas:
+    OrderItem:
+      type: object
+      required: [sku, name, quantity, unit_price]
+      properties:
+        sku:
+          type: string
+          example: "LAPTOP-PRO-16"
+        name:
+          type: string
+          example: "Workstation Laptop 16-inch"
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+        unit_price:
+          type: number
+          format: float
+          minimum: 0
+          example: 1250.00
+        subtotal:
+          type: number
+          format: float
+          readOnly: true
+          example: 2500.00
+
+    OrderInput:
+      type: object
+      required: [customer_name, items]
+      properties:
+        customer_name:
+          type: string
+          example: "Alice Nguyen"
+        shipping_address:
+          type: string
+          example: "97 Man Thien, Thu Duc, TP.HCM"
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/OrderItem"
+
+    HypermediaLink:
+      type: object
+      required: [href, method]
+      properties:
+        href:
+          type: string
+          example: "/api/v1/orders/1002/pay"
+        method:
+          type: string
+          enum: [GET, POST, PUT, DELETE]
+          example: "POST"
+        title:
+          type: string
+          example: "Process payment (CREATED -> PAID)"
+
+    OrderHistoryEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        from_status:
+          type: string
+          nullable: true
+        to_status:
+          type: string
+        actor:
+          type: string
+        note:
+          type: string
+
+    OrderResponse:
+      type: object
+      required: [id, customer_name, items, total_amount, status, _links]
+      properties:
+        id:
+          type: integer
+          example: 1002
+        customer_name:
+          type: string
+          example: "Alice Nguyen"
+        shipping_address:
+          type: string
+          example: "97 Man Thien, Thu Duc, TP.HCM"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        total_amount:
+          type: number
+          format: float
+          example: 2500.00
+        currency:
+          type: string
+          example: "USD"
+        status:
+          type: string
+          enum: [CREATED, PAID, SHIPPED, CANCELLED]
+          example: "CREATED"
+        created_by:
+          type: string
+          example: "admin"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderHistoryEntry"
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/HypermediaLink"
+          description: Dynamic HATEOAS hypermedia controls valid for the current order status.
+
+    OrderCollectionResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 2
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderResponse"
+        _links:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/HypermediaLink"
+
+    TokenRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          example: "admin"
+        password:
+          type: string
+          example: "admin123"
+
+    TokenResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          example: "Bearer"
+        expires_in:
+          type: integer
+          example: 3600
+        user:
+          type: object
+          properties:
+            username:
+              type: string
+            role:
+              type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Conflict"
+        status:
+          type: integer
+          example: 409
+        detail:
+          type: string
+          example: "Invalid state transition 'ship' for Order 1002 in status 'CREATED'."
+        path:
+          type: string
+          example: "/api/v1/orders/1002/ship"
+
+paths:
+  /api/v1/auth/token:
+    post:
+      tags: [Authentication]
+      summary: Issue a signed JWT Bearer access token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenRequest"
+      responses:
+        "200":
+          description: JWT access token issued successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/orders:
+    get:
+      tags: [Orders]
+      summary: List all orders (with optional status filter)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CREATED, PAID, SHIPPED, CANCELLED]
+          description: Filter orders by lifecycle state
+      responses:
+        "200":
+          description: Collection of orders with HATEOAS links
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCollectionResponse"
+        "401":
+          description: Missing, expired, or invalid JWT token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    post:
+      tags: [Orders]
+      summary: Create a new order (initial state CREATED)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Order created successfully
+          headers:
+            Location:
+              description: URI of the newly created order resource
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "400":
+          description: Validation error in request payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/orders/{order_id}:
+    parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Unique numeric identifier of the order
+
+    get:
+      tags: [Orders]
+      summary: Retrieve an order by ID with dynamic HATEOAS _links
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Order representation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      tags: [Orders]
+      summary: Replace an existing order (allowed only when status is CREATED)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "200":
+          description: Order updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Order not found
+        "409":
+          description: Order is no longer mutable in its current state
+
+    delete:
+      tags: [Orders]
+      summary: Delete an order (allowed only in CREATED or CANCELLED status; admin role)
+      security:
+        - BearerAuth: []
+      responses:
+        "204":
+          description: Order deleted successfully (No Content)
+        "401":
+          description: Unauthorized
+        "403":
+          description: Insufficient role (admin required)
+        "404":
+          description: Order not found
+        "409":
+          description: Cannot delete PAID or SHIPPED order
+
+  /api/v1/orders/{order_id}/pay:
+    post:
+      tags: [State Transitions]
+      summary: Transition order from CREATED to PAID
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order marked as PAID; HATEOAS _links updated (ship, cancel)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Order not found
+        "409":
+          description: Invalid state transition
+
+  /api/v1/orders/{order_id}/ship:
+    post:
+      tags: [State Transitions]
+      summary: Transition order from PAID to SHIPPED (admin role required)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order marked as SHIPPED (terminal state)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Insufficient role (admin required)
+        "404":
+          description: Order not found
+        "409":
+          description: Order must be PAID before shipping
+
+  /api/v1/orders/{order_id}/cancel:
+    post:
+      tags: [State Transitions]
+      summary: Transition order from CREATED or PAID to CANCELLED
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Order marked as CANCELLED; HATEOAS _links updated (delete)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderResponse"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Order not found
+        "409":
+          description: Cannot cancel an order that is already SHIPPED or CANCELLED

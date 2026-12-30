@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab 11 — RESTful Order Management & OpenAPI 3.0 Simulator</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; }
+    h1 { font-size: 22px; margin: 0; color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .CREATED { background: #1d4ed8; } .PAID { background: #047857; } .SHIPPED { background: #6d28d9; } .CANCELLED { background: #b91c1c; }
+    .grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .card h2 { margin-top: 0; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    input, select { width: 100%; padding: 8px; margin-top: 4px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: var(--text); }
+    button { margin-top: 10px; padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; background: var(--accent); color: #0f172a; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.danger { background: var(--err); color: #fff; }
+    button.ok { background: var(--ok); color: #0f172a; }
+    .order-item { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; background: #0f172a; }
+    .links-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .links-row button { margin-top: 0; font-size: 12px; padding: 5px 10px; }
+    pre { background: #020617; color: #a5f3fc; padding: 12px; border-radius: 8px; overflow: auto; max-height: 240px; font-size: 12px; }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Lab 11 — RESTful Order Management & OpenAPI 3.0 Simulator</h1>
+      <div class="subtitle">INT1405 Distributed Systems | Vo Gia Huy (N23DCCN163) | Richardson Level 3 (HATEOAS + JWT)</div>
+    </div>
+    <div>
+      <a href="/openapi.yaml" target="_blank">📄 openapi.yaml</a> &nbsp;|&nbsp;
+      <a href="/docs" target="_blank">📘 Swagger UI</a>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card" style="margin-bottom: 16px;">
+        <h2>1. JWT Authentication</h2>
+        <label>Role Preset</label>
+        <select id="roleSelect">
+          <option value="admin:admin123">admin (Full: Create, Pay, Ship, Cancel, Delete)</option>
+          <option value="customer:user123">customer (Create, Pay, Cancel — 403 on Ship/Delete)</option>
+        </select>
+        <button onclick="login()">POST /api/v1/auth/token</button>
+        <div id="tokenInfo" style="font-size:12px;color:#94a3b8;margin-top:8px;">Not authenticated</div>
+      </div>
+
+      <div class="card">
+        <h2>2. Create Order (POST /api/v1/orders)</h2>
+        <label>Customer Name</label>
+        <input id="custName" value="Alice Nguyen" />
+        <label>Item Name</label>
+        <input id="itemName" value="Distributed Systems Handbook" />
+        <label>Quantity</label>
+        <input id="itemQty" type="number" value="2" />
+        <label>Unit Price (USD)</label>
+        <input id="itemPrice" type="number" value="49.5" step="0.5" />
+        <button class="ok" onclick="createOrder()">Create Order (201 Created)</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom: 16px;">
+        <h2>3. Live Orders & Dynamic HATEOAS <code>_links</code></h2>
+        <button class="secondary" style="margin-top:0;margin-bottom:10px;" onclick="loadOrders()">Refresh GET /api/v1/orders</button>
+        <div id="ordersList">Click Login to fetch orders with JWT...</div>
+      </div>
+
+      <div class="card">
+        <h2>4. Live HTTP Execution Trace</h2>
+        <pre id="traceLog">[READY] Authenticate via POST /api/v1/auth/token to begin.</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let jwtToken = null;
+
+function appendTrace(line) {
+  const pre = document.getElementById("traceLog");
+  pre.textContent += "\n" + line;
+  pre.scrollTop = pre.scrollHeight;
+}
+
+async function apiCall(method, url, body = null) {
+  const headers = { "Content-Type": "application/json" };
+  if (jwtToken) headers["Authorization"] = "Bearer " + jwtToken;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  const text = await res.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch {}
+  appendTrace(`[HTTP] ${method} ${url} -> ${res.status} ${res.statusText}`);
+  if (json && json._links) {
+    appendTrace(`       _links: [${Object.keys(json._links).join(", ")}]`);
+  } else if (json && json.detail) {
+    appendTrace(`       detail: ${json.detail}`);
+  }
+  return { status: res.status, data: json };
+}
+
+async function login() {
+  const [username, password] = document.getElementById("roleSelect").value.split(":");
+  const res = await apiCall("POST", "/api/v1/auth/token", { username, password });
+  if (res.status === 200) {
+    jwtToken = res.data.access_token;
+    document.getElementById("tokenInfo").innerHTML = `Authenticated as <b>${username}</b> (${res.data.user.role})`;
+    loadOrders();
+  }
+}
+
+async function loadOrders() {
+  const res = await apiCall("GET", "/api/v1/orders");
+  const list = document.getElementById("ordersList");
+  if (res.status !== 200) {
+    list.innerHTML = `<span style="color:#ef4444">${res.data?.detail || "Error"}</span>`;
+    return;
+  }
+  list.innerHTML = res.data.orders.map(o => {
+    const actions = Object.entries(o._links)
+      .filter(([rel]) => ["pay", "ship", "cancel", "delete"].includes(rel))
+      .map(([rel, lnk]) => {
+        const cls = rel === "delete" || rel === "cancel" ? "danger" : "ok";
+        return `<button class="${cls}" onclick="followLink('${lnk.method}','${lnk.href}')">${rel.toUpperCase()} (${lnk.method})</button>`;
+      }).join("");
+    return `<div class="order-item">
+      <div><b>Order #${o.id}</b> — ${o.customer_name} | Total: <b>$${o.total_amount}</b> <span class="badge ${o.status}">${o.status}</span></div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px;">_links: ${Object.keys(o._links).join(", ")}</div>
+      <div class="links-row">${actions || "<span style='font-size:12px;color:#94a3b8'>Terminal state — no valid transitions</span>"}</div>
+    </div>`;
+  }).join("");
+}
+
+async function createOrder() {
+  const payload = {
+    customer_name: document.getElementById("custName").value,
+    items: [{
+      sku: "ITEM-" + Math.floor(Math.random() * 900 + 100),
+      name: document.getElementById("itemName").value,
+      quantity: parseInt(document.getElementById("itemQty").value, 10),
+      unit_price: parseFloat(document.getElementById("itemPrice").value)
+    }]
+  };
+  await apiCall("POST", "/api/v1/orders", payload);
+  loadOrders();
+}
+
+async function followLink(method, href) {
+  await apiCall(method, href, method === "POST" ? { note: "Triggered via HATEOAS _links" } : null);
+  loadOrders();
+}
+</script>
+</body>
+</html>
