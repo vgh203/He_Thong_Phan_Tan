@@ -54,7 +54,8 @@
 ├── REPORT.md                            # Báo cáo phân tích bảo mật & mô hình đe dọa
 ├── requirements.txt                     # Danh sách thư viện cần cài đặt
 ├── screenshots/
-│   ├── lab9_execution_trace.png         # Ảnh chụp màn hình thực thi Needham-Schroeder & Attack Tests
+│   ├── lab9_execution_part1.png         # Ảnh chụp màn hình KDC Needham-Schroeder Handshake & Secure RPC
+│   ├── lab9_execution_trace.png         # Ảnh chụp màn hình kiểm chứng Anti-Replay & HMAC Tampering
 │   └── lab9_pytest_results.png          # Ảnh chụp màn hình kết quả kiểm thử tự động pytest (6/6 PASSED)
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
@@ -102,10 +103,13 @@
 
 ### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-#### 4.1. Thực thi giao thức Needham-Schroeder KDC, Secure RPC & Kiểm chứng chống tấn công
+#### 4.1. Bắt tay Needham-Schroeder KDC, thiết lập kênh AES-CBC + HMAC & thực thi Secure RPC
+![Lab 09 Execution Part 1](./screenshots/lab9_execution_part1.png)
+
+#### 4.2. Kiểm chứng phòng chống tấn công Replay Attack & HMAC Tampering
 ![Lab 09 Execution Trace](./screenshots/lab9_execution_trace.png)
 
-#### 4.2. Kết quả bộ kiểm thử tự động Pytest (6/6 PASSED)
+#### 4.3. Kết quả bộ kiểm thử tự động Pytest (6/6 PASSED)
 ![Lab 09 Pytest Results](./screenshots/lab9_pytest_results.png)
 
 > Xem thêm báo cáo phân tích bảo mật chi tiết tại [`REPORT.md`](./REPORT.md).

@@ -45,7 +45,8 @@
 ├── REPORT.md                            # Báo cáo thiết kế kiến trúc 2 trang (sơ đồ Mermaid & phân tích)
 ├── requirements.txt                     # Khai báo phụ thuộc (chỉ dùng Python Standard Library)
 ├── screenshots/
-│   └── lab4_execution_trace.png         # Ảnh chụp màn hình kết quả thực thi chương trình
+│   ├── lab4_execution_part1.png         # Ảnh chụp màn hình giai đoạn khởi tạo & bầu cử Bully
+│   └── lab4_execution_trace.png         # Ảnh chụp màn hình giai đoạn hội tụ Leader P4 & kiểm chứng
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
 
@@ -80,6 +81,10 @@
 
 ### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
+#### 4.1. Khởi tạo cụm 5 nút, giả lập P5 crash và trao đổi bản tin Bully Election
+![Lab 04 Execution Part 1](./screenshots/lab4_execution_part1.png)
+
+#### 4.2. Phát bản tin COORDINATOR từ P4 và kiểm chứng trạng thái hội tụ
 ![Lab 04 Execution Trace](./screenshots/lab4_execution_trace.png)
 
 > Xem thêm báo cáo thiết kế kiến trúc chi tiết tại [`REPORT.md`](./REPORT.md).

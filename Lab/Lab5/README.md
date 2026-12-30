@@ -52,7 +52,8 @@
 │   ├── wal_p2.log
 │   └── wal_p3.log
 ├── screenshots/
-│   ├── lab5_execution_trace.png         # Ảnh chụp màn hình thực thi cả 3 kịch bản 2PC
+│   ├── lab5_execution_part1.png         # Ảnh chụp màn hình Scenario 1 (Commit) & Scenario 2 (Abort)
+│   ├── lab5_execution_trace.png         # Ảnh chụp màn hình Scenario 3 (Crash & WAL Recovery)
 │   └── lab5_wal_logs.png                # Ảnh chụp màn hình nội dung các tệp WAL bền vững
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
@@ -88,10 +89,13 @@
 
 ### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-#### 4.1. Thực thi 3 kịch bản Two-Phase Commit & Crash Recovery
+#### 4.1. Thực thi kịch bản 2PC — Phần 1 (Normal Commit Tx 101 & Lock Conflict Abort Tx 102)
+![Lab 05 Execution Part 1](./screenshots/lab5_execution_part1.png)
+
+#### 4.2. Thực thi kịch bản 2PC — Phần 2 (Participant P2 Crash & WAL Reboot Recovery Tx 103)
 ![Lab 05 Execution Trace](./screenshots/lab5_execution_trace.png)
 
-#### 4.2. Dữ liệu tệp nhật ký bền vững Write-Ahead Log (`wal_*.log`)
+#### 4.3. Dữ liệu tệp nhật ký bền vững Write-Ahead Log (`wal_*.log`)
 ![Lab 05 WAL Logs](./screenshots/lab5_wal_logs.png)
 
 > Xem thêm báo cáo thiết kế chi tiết tại [`REPORT.md`](./REPORT.md).

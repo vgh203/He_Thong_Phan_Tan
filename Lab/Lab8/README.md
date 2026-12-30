@@ -44,7 +44,8 @@
 ├── REPORT.md                            # Báo cáo thiết kế kiến trúc Quorum, Anti-Entropy & Tombstones
 ├── requirements.txt                     # Khai báo phụ thuộc (chỉ dùng Python Standard Library)
 ├── screenshots/
-│   └── lab8_execution_trace.png         # Ảnh chụp màn hình thực thi Quorum Write, Gossip & Tombstone
+│   ├── lab8_execution_part1.png         # Ảnh chụp màn hình Quorum Write/Read, Anti-Entropy & Tombstone
+│   └── lab8_execution_trace.png         # Ảnh chụp màn hình kết quả hội tụ 5/5 Replica (TEST PASSED)
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
 
@@ -80,6 +81,10 @@
 
 ### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
+#### 4.1. Quorum Write (NW=3), Quorum Read (NR=3), Anti-Entropy Gossip & Xóa Tombstone
+![Lab 08 Execution Part 1](./screenshots/lab8_execution_part1.png)
+
+#### 4.2. Kiểm chứng trạng thái hội tụ trên cả 5 Replica (S1..S5)
 ![Lab 08 Execution Trace](./screenshots/lab8_execution_trace.png)
 
 > Xem thêm báo cáo thiết kế chi tiết tại [`REPORT.md`](./REPORT.md).

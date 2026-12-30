@@ -50,7 +50,8 @@
 ├── REPORT.md                            # Báo cáo thiết kế kiến trúc RESTful Level 3, HATEOAS, JWT & OpenAPI
 ├── requirements.txt                     # Danh sách thư viện cần cài đặt
 ├── screenshots/
-│   ├── lab11_http_trace.png             # Ảnh chụp màn hình thực thi 16 kịch bản HTTP Trace Log
+│   ├── lab11_http_trace_part1.png       # Ảnh chụp màn hình OpenAPI 3.0, JWT Auth, REST CRUD & HATEOAS
+│   ├── lab11_http_trace.png             # Ảnh chụp màn hình chuyển trạng thái, DELETE 204, 404 & PASSED
 │   └── lab11_pytest_results.png         # Ảnh chụp màn hình kết quả kiểm thử pytest (7/7 PASSED)
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
@@ -93,10 +94,13 @@
 
 ### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-#### 4.1. Nhật ký thực thi HTTP đầu-cuối (REST + HATEOAS `_links` + JWT + OpenAPI 3.0)
+#### 4.1. Nhật ký thực thi HTTP đầu-cuối — Phần 1 (OpenAPI 3.0, JWT Auth, REST CRUD & HATEOAS)
+![Lab 11 HTTP Trace Part 1](./screenshots/lab11_http_trace_part1.png)
+
+#### 4.2. Nhật ký thực thi HTTP đầu-cuối — Phần 2 (State Transitions, RBAC, DELETE 204 & 404)
 ![Lab 11 HTTP Execution Trace](./screenshots/lab11_http_trace.png)
 
-#### 4.2. Kết quả bộ kiểm thử tự động Pytest (7/7 PASSED)
+#### 4.3. Kết quả bộ kiểm thử tự động Pytest (7/7 PASSED)
 ![Lab 11 Pytest Results](./screenshots/lab11_pytest_results.png)
 
 > Xem thêm báo cáo thiết kế kiến trúc chi tiết tại [`REPORT.md`](./REPORT.md) và đặc tả API tại [`openapi.yaml`](./openapi.yaml).

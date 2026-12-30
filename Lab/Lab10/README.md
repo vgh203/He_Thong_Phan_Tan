@@ -54,7 +54,8 @@
 ├── REPORT.md                            # Báo cáo thiết kế kỹ thuật & đánh giá an toàn
 ├── requirements.txt                     # Danh sách thư viện cần cài đặt
 ├── screenshots/
-│   ├── lab10_execution_trace.png        # Ảnh chụp màn hình thực thi LKH Rekeying & Verification Checklist
+│   ├── lab10_execution_part1.png        # Ảnh chụp màn hình LKH Join (3 blocks), Leave (6 blocks) & Multicast
+│   ├── lab10_execution_trace.png        # Ảnh chụp màn hình Verification Checklist (4/4 PASSED)
 │   └── lab10_pytest_results.png         # Ảnh chụp màn hình kết quả kiểm thử pytest (7/7 PASSED)
 └── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
@@ -101,10 +102,13 @@
 
 ### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-#### 4.1. Thực thi LKH Dynamic Rekeying, AES-256-GCM, ABAC & Verification Checklist
+#### 4.1. Khởi tạo cây LKH (N=8, h=3), Dynamic Join/Leave Rekeying & Multicast AES-256-GCM
+![Lab 10 Execution Part 1](./screenshots/lab10_execution_part1.png)
+
+#### 4.2. Kiểm chứng Forward/Backward Secrecy & ABAC Verification Checklist (Slide 39)
 ![Lab 10 Execution Trace](./screenshots/lab10_execution_trace.png)
 
-#### 4.2. Kết quả bộ kiểm thử tự động Pytest (7/7 PASSED)
+#### 4.3. Kết quả bộ kiểm thử tự động Pytest (7/7 PASSED)
 ![Lab 10 Pytest Results](./screenshots/lab10_pytest_results.png)
 
 > Xem thêm báo cáo thiết kế kỹ thuật chi tiết tại [`REPORT.md`](./REPORT.md).

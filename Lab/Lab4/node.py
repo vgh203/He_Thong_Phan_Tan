@@ -101,9 +101,12 @@ class BullyNode:
             
         elif mtype == 'ELECTION':
             self._log(f"Received ELECTION from P{sender} -> Replying OK")
-            # Nút có ID cao hơn phản hồi OK và bắt đầu bầu chọn nếu chưa
+            # Nếu bản thân đã là LEADER thì gửi lại COORDINATOR cho sender; ngược lại bắt đầu bầu chọn
             with self.lock:
-                if self.state != 'ELECTING' and self.state != 'LEADER':
+                if self.state == 'LEADER':
+                    s_host, s_port = self.peers[sender]
+                    send_async(s_host, s_port, {'type': 'COORDINATOR', 'leader': self.node_id, 'sender': self.node_id})
+                elif self.state != 'ELECTING':
                     threading.Thread(target=self.start_election, daemon=True).start()
             return {'type': 'OK', 'sender': self.node_id}
             
