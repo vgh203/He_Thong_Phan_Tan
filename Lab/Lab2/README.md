@@ -1,111 +1,96 @@
-# Lab 2 - Mini-DHT Registry và Messaging Client
+# Bài tập 02 — Communication & Naming Lab (TCP RPC Stub, Chord DHT & DNS)
 
-Hệ thống Chord DHT thu nhỏ sử dụng TCP Sockets và finger table O(log N).
+## (A) Thông tin chung
 
-## Giới thiệu
+| Hạng mục | Thông tin chi tiết |
+| :--- | :--- |
+| **Trường / Khoa** | Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh |
+| **Môn học phần** | INT1405 Hệ thống Phân tán |
+| **Mã sinh viên** | `N23DCCN163` |
+| **Họ và tên** | Võ Gia Huy |
+| **Email trường cung cấp** | `n23dccn163@student.ptithcm.edu.vn` *(tài khoản GitHub tạo repo: `vgh203`)* |
+| **Nhóm bài tập** | Group 1 — Attendance Labs (Bài tập cuối Lecture 02) |
 
-Bài lab implement giao thức Chord DHT với các tính năng chính:
+---
 
-- Giao tiếp giữa các node qua TCP Sockets
-- Finger table O(log N) để phân giải tên phẳng (flat name resolution)
-- Fault-tolerant: client vẫn tìm và nhắn tin được với node dù IP thay đổi
+## (B) Mô tả bài tập, Hướng dẫn cài đặt & Minh chứng thực thi
 
-## Yêu cầu
+### 1. Thông tin mô tả bài tập (Chương 02 — Lecture 02: Distributed Communication and Naming)
 
-Python 3.10 trở lên. Cài Flask để chạy web frontend:
+- **Tên bài tập:** Communication & Naming Lab (RPC / DNS / Chord Flat Naming).
+- **Mục tiêu & Yêu cầu kỹ thuật như đã giao:**
+  1. **RPC Marshaling Stub & Flat Name Resolution (Chord DHT):** Xây dựng tầng truyền tải TCP JSON RPC (`chord/network.py`) kết hợp bảng băm phân tán Chord sử dụng Finger Table $O(\log N)$ (`chord/node.py`, `chord/finger_table.py`) cho phép đăng ký tên nút, phân giải địa chỉ và gửi tin nhắn ngay cả khi nút đổi địa chỉ IP/cổng.
+  2. **Hierarchical DNS Zone & Resolution Trace:** Cấu hình vùng tên miền phân cấp (`Root -> TLD .vn -> Authoritative ptithcm.edu.vn`) với các bản ghi `NS`, `CNAME`, `A` và ghi nhận trace truy vấn phân giải lặp (*Iterative Resolution*).
+- **Sản phẩm bàn giao (Key Deliverables):**
+  - Mã nguồn TCP RPC Stub, vòng Chord DHT, giao diện Web trực quan và bộ phân giải DNS phân cấp ([`main.py`](./main.py), [`chord/`](./chord/), [`web_app.py`](./web_app.py)).
+  - Nhật ký trace RPC đầu-cuối và truy vấn DNS.
+  - Báo cáo tóm tắt kiểm chứng ([`REPORT.md`](./REPORT.md)).
+- **Thang điểm đánh giá (Grading Rubric):**
+  - RPC Stub / DNS Zone Configuration: **40%**
+  - Resolution & Query Trace Verification: **40%**
+  - Short Lab Summary: **20%**
 
-    pip install flask
+---
 
-## Cấu trúc thư mục
+### 2. Cấu trúc thư mục dự án
 
-    Lab2/
-        chord/
-            config.py        cấu hình ring size M=6, timeouts
-            utils.py         hàm hash_key và in_range
-            finger_table.py  lớp NodeInfo và FingerTable
-            network.py       TCP RPC qua socket
-            node.py          ChordNode, logic chính
-        frontend/
-            index.html       giao diện web
-        web_app.py           server web + REST API
-        run_node.py          khởi động node qua terminal (tùy chọn)
-        run_client.py        client terminal (tùy chọn)
-        README.md
+```text
+.
+├── chord/
+│   ├── config.py                        # Tham số vòng Chord (M=6, RING_SIZE=64, timeout)
+│   ├── utils.py                         # Hàm băm SHA-1 & kiểm tra khoảng vòng tròn
+│   ├── network.py                       # Tầng TCP JSON RPC stub (4-byte length framing)
+│   ├── finger_table.py                  # Cấu trúc Finger Table định tuyến O(log N)
+│   └── node.py                          # Lớp ChordNode (join, stabilize, fix_fingers, store, lookup)
+├── frontend/index.html                  # Giao diện Web quan sát vòng Chord và bảng Finger Table
+├── main.py                              # Kịch bản chạy tự động: 3 nút RPC Chord + đổi cổng + DNS trace
+├── run_node.py & run_client.py          # Chế độ chạy từng nút và client tương tác trên nhiều terminal
+├── web_app.py                           # Máy chủ Web UI (Flask)
+├── REPORT.md                            # Báo cáo phân tích RPC marshaling, Chord DHT và DNS
+├── requirements.txt                     # Danh sách thư viện cần thiết
+├── screenshots/
+│   └── lab2_rpc_chord_dns_trace.png     # Ảnh chụp màn hình thực thi TCP RPC, Chord DHT & DNS trace
+└── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
+```
 
-## Hướng dẫn demo qua Web Frontend
+---
 
-### Bước 1 - Khởi động server
+### 3. Hướng dẫn cài đặt và chạy chương trình
 
-    python web_app.py
+#### Yêu cầu môi trường
+- **Python 3.8+**
+- Thư viện: `Flask` (chỉ cần khi mở Web UI `web_app.py`; chạy `main.py` chỉ dùng thư viện chuẩn).
 
-Mở trình duyệt tại: http://localhost:8080
+#### Các bước cài đặt & thực thi
+1. Clone repository và cài đặt thư viện:
+   ```bash
+   git clone https://github.com/vgh203/INT1405-Lab02-RPC-Chord-DNS.git
+   cd INT1405-Lab02-RPC-Chord-DNS
+   pip install -r requirements.txt
+   ```
+2. **Cách 1 — Chạy kịch bản kiểm chứng tự động TCP RPC + Chord DHT + DNS:**
+   ```bash
+   python main.py
+   ```
+3. **Cách 2 — Chạy giao diện Web trực quan vòng Chord:**
+   ```bash
+   python web_app.py
+   ```
+   Sau đó mở trình duyệt tại `http://127.0.0.1:5000`.
+4. **Cách 3 — Chạy thủ công nhiều tiến trình trên các Terminal riêng:**
+   ```bash
+   # Terminal 1:
+   python run_node.py --port 5001 --name alice
+   # Terminal 2:
+   python run_node.py --port 5002 --name bob --join-ip 127.0.0.1 --join-port 5001
+   # Terminal 3:
+   python run_client.py --connect-port 5001
+   ```
 
-### Bước 2 - Tạo node đầu tiên (bootstrap)
+---
 
-Trong giao diện web, điền tên node (ví dụ: alice) và nhấn Tạo node.
-Không chọn cổng tham gia vì đây là node đầu tiên tạo ring mới.
+### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-### Bước 3 - Thêm các node khác vào ring
+![Lab 02 TCP RPC, Chord DHT and DNS Trace](./screenshots/lab2_rpc_chord_dns_trace.png)
 
-Điền tên node mới (bob, carol...), chọn cổng tham gia là cổng của alice.
-Nhấn Tạo node. Lặp lại để thêm nhiều node.
-
-Chờ khoảng 10 giây để ring ổn định.
-
-### Bước 4 - Xem finger table
-
-Nhấn vào chip tên node ở vòng tròn hoặc danh sách.
-Finger table O(log N) hiển thị ở panel bên phải.
-Các đường nét đứt trên vòng tròn thể hiện các finger của node được chọn.
-
-### Bước 5 - Gửi tin nhắn
-
-Chọn người gửi, nhập tên người nhận và nội dung, nhấn Gửi tin nhắn.
-Kết quả hiển thị trong phần Event Log phía dưới.
-
-### Bước 6 - Mô phỏng đổi địa chỉ IP (fault tolerance)
-
-Chọn node cần đổi địa chỉ, để trống cổng mới (tự động), nhấn Mô phỏng đổi IP.
-Node tự động đăng ký lại địa chỉ mới vào DHT.
-Sau khoảng 10 giây, gửi tin nhắn tới node đó vẫn thành công.
-
-## Cách thức hoạt động
-
-### Finger table và O(log N) routing
-
-Mỗi node quản lý M=6 finger:
-
-    finger[i] = successor( (node_id + 2^i) mod 64 )
-
-Khi tìm kiếm một key, thay vì hỏi từng node (O(N)), mỗi bước
-chuyển tiếp đến finger gần nhất, giảm nửa không gian tìm kiếm.
-Tổng số bước tối đa là M = log2(N).
-
-### Fault tolerance
-
-Hàm stabilize chạy mỗi 5 giây để kiểm tra và sửa successor và predecessor.
-Hàm fix_fingers chạy mỗi 7 giây để cập nhật finger table.
-Hàm check_predecessor phát hiện node chết và xoá khỏi ring.
-Khi node thay đổi địa chỉ, nó tự động đăng ký lại tên trong DHT.
-Client luôn lookup lại DHT trước khi gửi tin nên tự động lấy được địa chỉ mới.
-
-### Giao thức RPC
-
-Định dạng: 4 byte big-endian (độ dài) theo sau là JSON payload qua TCP.
-
-Loại tin và mô tả:
-
-    FIND_SUCCESSOR   Tìm successor của một ID, O(log N)
-    GET_PREDECESSOR  Lấy predecessor của node
-    NOTIFY           Thông báo predecessor mới
-    STORE            Lưu key-value vào node chịu trách nhiệm
-    LOOKUP           Tra cứu key-value
-    MESSAGE          Gửi tin nhắn tới node
-    PING             Kiểm tra node còn sống
-    GET_INFO         Lấy trạng thái đầy đủ của node
-
-## Lệnh trong run_node.py (tùy chọn, không cần khi dùng web)
-
-    status     hiển thị finger table và thông tin node
-    register   đăng ký lại tên vào DHT
-    quit       dừng node
+> Xem thêm báo cáo tóm tắt kiểm chứng tại [`REPORT.md`](./REPORT.md).

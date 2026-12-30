@@ -1,31 +1,41 @@
+import sys
 import threading
 import queue
 import time
 import random
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 # Số lượng tiến trình
 NUM_PROCESSES = 3
+PRINT_LOCK = threading.Lock()
+
+
+def safe_print(msg: str) -> None:
+    with PRINT_LOCK:
+        print(msg, flush=True)
+
 
 class Process(threading.Thread):
-    def __init__(self, pid, queues):
+    def __init__(self, pid, queues, events_per_process=8):
         super().__init__()
-        self.pid = pid                # ID của tiến trình (0, 1, 2)
-        self.queues = queues          # Mảng chứa 3 queues của 3 tiến trình
-        self.lamport_clock = 0        # Số nguyên (Lamport)
-        self.vector_clock = [0] * NUM_PROCESSES  # Mảng size 3 (Vector)
-        
+        self.pid = pid                           # ID của tiến trình (0, 1, 2)
+        self.queues = queues                     # Mảng chứa 3 queues thread-safe
+        self.events_per_process = events_per_process
+        self.lamport_clock = 0                   # Số nguyên (Lamport Clock)
+        self.vector_clock = [0] * NUM_PROCESSES  # Mảng size 3 (Vector Clock)
+        self.conflicts_detected = 0
+
     def run(self):
-        # Chạy vòng lặp mô phỏng (ví dụ chạy 10 sự kiện rồi dừng)
-        for _ in range(10):
-            time.sleep(random.uniform(0.1, 0.5))
-            
-            # Chọn ngẫu nhiên loại sự kiện (1: Internal, 2: Send, 3: Receive)
-            # Ưu tiên nhận tin nhắn nếu queue không trống
+        for _ in range(self.events_per_process):
+            time.sleep(random.uniform(0.08, 0.25))
+
             if not self.queues[self.pid].empty():
                 event_type = 3
             else:
                 event_type = random.choice([1, 2])
-            
+
             if event_type == 1:
                 self.internal_event()
             elif event_type == 2:
@@ -34,66 +44,79 @@ class Process(threading.Thread):
                 self.receive_event()
 
     def internal_event(self):
-        # 1. Tăng đồng hồ cho sự kiện nội bộ
         self.lamport_clock += 1
         self.vector_clock[self.pid] += 1
-        print(f"[P{self.pid}] LOCAL EVENT  | Lamport: {self.lamport_clock} | Vector: {self.vector_clock}")
+        safe_print(f"[P{self.pid}] LOCAL EVENT     | Lamport: {self.lamport_clock:<2} | Vector: {self.vector_clock}")
 
     def send_event(self):
-        # 1. Cập nhật đồng hồ trước khi gửi (giống sự kiện nội bộ)
         self.lamport_clock += 1
         self.vector_clock[self.pid] += 1
-        
-        # 2. Chọn ngẫu nhiên 1 tiến trình đích để gửi (khác bản thân)
+
         target = random.choice([i for i in range(NUM_PROCESSES) if i != self.pid])
-        
-        # 3. Đóng gói message mang theo timestamp
         message = {
-            'sender': self.pid,
-            'lamport': self.lamport_clock,
-            'vector': list(self.vector_clock) # Gửi bản sao của mảng
+            "sender": self.pid,
+            "lamport": self.lamport_clock,
+            "vector": list(self.vector_clock),
         }
         self.queues[target].put(message)
-        print(f"[P{self.pid}] SEND MSG to P{target} | Lamport: {self.lamport_clock} | Vector: {self.vector_clock}")
+        safe_print(
+            f"[P{self.pid}] SEND MSG to P{target}  | Lamport: {self.lamport_clock:<2} | Vector: {self.vector_clock}"
+        )
 
     def receive_event(self):
-        # Lấy tin nhắn từ Queue
         msg = self.queues[self.pid].get()
-        recv_vector = msg['vector']
-        recv_lamport = msg['lamport']
-        sender = msg['sender']
+        recv_vector = msg["vector"]
+        recv_lamport = msg["lamport"]
+        sender = msg["sender"]
 
-        # --- CONCURRENCY DETECTION (Phát hiện xung đột đồng thời) ---
-        # Hai vector clock là concurrent nếu không ai nhỏ hơn hoặc bằng ai hoàn toàn.
-        is_less_than_or_eq = all(self.vector_clock[i] <= recv_vector[i] for i in range(NUM_PROCESSES))
-        is_greater_than_or_eq = all(self.vector_clock[i] >= recv_vector[i] for i in range(NUM_PROCESSES))
-        
-        if not is_less_than_or_eq and not is_greater_than_or_eq:
-            print(f"[P{self.pid}] CONFLICT DETECTED with P{sender}! Vector {self.vector_clock} || {recv_vector}")
+        # Phát hiện xung đột đồng thời: không có V_a <= V_b và cũng không có V_b <= V_a
+        is_less_or_eq = all(self.vector_clock[i] <= recv_vector[i] for i in range(NUM_PROCESSES))
+        is_greater_or_eq = all(self.vector_clock[i] >= recv_vector[i] for i in range(NUM_PROCESSES))
 
-        # --- UPDATE CLOCKS THEO THUẬT TOÁN ---
-        # 1. Component-wise Max merge cho Vector Clock
+        if not is_less_or_eq and not is_greater_or_eq:
+            self.conflicts_detected += 1
+            safe_print(
+                f"[P{self.pid}] CONFLICT DETECTED with P{sender}! Vector {self.vector_clock} || {recv_vector}"
+            )
+
+        # Component-wise max merge cho Vector Clock và max merge cho Lamport Clock
         for i in range(NUM_PROCESSES):
             self.vector_clock[i] = max(self.vector_clock[i], recv_vector[i])
-        
-        # 2. Max merge cho Lamport Clock
         self.lamport_clock = max(self.lamport_clock, recv_lamport)
-        
-        # 3. Tăng đồng hồ bản thân (vì nhận tin nhắn là 1 sự kiện)
+
+        # Tăng đồng hồ cục bộ cho sự kiện nhận tin nhắn
         self.vector_clock[self.pid] += 1
         self.lamport_clock += 1
-        
-        print(f"[P{self.pid}] RECV MSG fr P{sender} | Lamport: {self.lamport_clock} | Vector: {self.vector_clock}")
 
-if __name__ == "__main__":
-    # Khởi tạo 3 queues thread-safe
+        safe_print(
+            f"[P{self.pid}] RECV MSG fr P{sender}  | Lamport: {self.lamport_clock:<2} | Vector: {self.vector_clock}"
+        )
+
+
+def run_simulation(seed: int = 42, events_per_process: int = 8):
+    random.seed(seed)
+    print("=" * 72)
+    print("LAB 3: LOGICAL CLOCK SIMULATOR (LAMPORT & VECTOR CLOCKS)")
+    print("Processes: P0, P1, P2 | Thread-Safe Queues | Concurrency Detection")
+    print("=" * 72)
+
     queues = [queue.Queue() for _ in range(NUM_PROCESSES)]
-    
-    # Khởi tạo và chạy các Thread
-    threads = [Process(i, queues) for i in range(NUM_PROCESSES)]
+    threads = [Process(i, queues, events_per_process=events_per_process) for i in range(NUM_PROCESSES)]
+
     for t in threads:
         t.start()
     for t in threads:
         t.join()
-    
-    print("Mô phỏng hoàn tất!")
+
+    total_conflicts = sum(t.conflicts_detected for t in threads)
+    print("=" * 72)
+    print("FINAL CLOCK STATES:")
+    for t in threads:
+        print(f"  P{t.pid} -> Final Lamport: {t.lamport_clock:<2} | Final Vector: {t.vector_clock}")
+    print(f"Total Concurrent Conflicts Detected: {total_conflicts}")
+    print("=" * 72)
+    print(">>> LAB 3 LOGICAL CLOCK SIMULATION COMPLETED SUCCESSFULLY! <<<")
+
+
+if __name__ == "__main__":
+    run_simulation()

@@ -17,11 +17,24 @@
 | [Lab 3](./Lab3/) | Logical Clock Simulator | Python · Threading | ✅ Hoàn thành |
 | [Lab 4](./Lab4/) | Distributed Leader Election (Bully Algorithm) | Python · TCP Sockets | ✅ Hoàn thành |
 | [Lab 5](./Lab5/) | Two-Phase Commit + WAL + Crash Recovery | Python · TCP Sockets · fsync | ✅ Hoàn thành |
+| [Lab 6](./Lab6/) | Quorum-Based Key-Value Store (Gifford Voting Rules) | Python · Pytest | ✅ Hoàn thành |
 | [Lab 7](./Lab7/) | Client-Centric Consistency Session Proxy | Python · Vector Clocks | ✅ Hoàn thành |
 | [Lab 8](./Lab8/) | Distributed Gossip & Quorum Simulator | Python · TCP Sockets · Multiprocessing | ✅ Hoàn thành |
 | [Lab 9](./Lab9/) | Secure RPC & KDC Authentication Proxy | Python · AES-CBC · HMAC-SHA256 · Sockets | ✅ Hoàn thành |
 | [Lab 10](./Lab10/) | Secure Group Multicast & ABAC Policy Simulator | Python · LKH Binary Tree · AES-GCM · ABAC | ✅ Hoàn thành |
 | [Lab 11](./Lab11/) | RESTful Order Management & OpenAPI 3.0 Simulator | Python · Flask · HATEOAS · JWT · OpenAPI 3.0 | ✅ Hoàn thành |
+| [Lab 12](./Lab12/) | Distributed File System (NFS/HDFS) Simulator | Python · TCP Sockets · TTL · 2x Chunks | ✅ Hoàn thành |
+
+### 📦 6 Repository độc lập nộp Bài Chuyên cần (Group 1 — Attendance Labs)
+
+| Bài tập | Standalone GitHub Repository |
+| :---: | :--- |
+| **Bài tập 01** | https://github.com/vgh203/INT1405-Lab01-Latency-Hiding |
+| **Bài tập 02** | https://github.com/vgh203/INT1405-Lab02-RPC-Chord-DNS |
+| **Bài tập 03** | https://github.com/vgh203/INT1405-Lab03-Logical-Clocks |
+| **Bài tập 06** | https://github.com/vgh203/INT1405-Lab06-Quorum-Voting |
+| **Bài tập 07** | https://github.com/vgh203/INT1405-Lab07-Client-Centric-Proxy |
+| **Bài tập 12** | https://github.com/vgh203/INT1405-Lab12-Distributed-File-System |
 
 ### 📦 6 Repository độc lập nộp Bài Giữa kỳ (Group 2 — Midterm Exam Labs)
 

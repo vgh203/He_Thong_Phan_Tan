@@ -1,44 +1,82 @@
-# Lab 1 - Architecting Latency Hiding
+# Bài tập 01 — Client-Server Form-Validation Split Layout (Latency Hiding)
 
-Dự án này thực hiện Bài Lab của Chương 1, mô phỏng lại cách che giấu độ trễ mạng (Latency Hiding) thông qua việc phân chia logic xác thực (validation) giữa Client và Server.
+## (A) Thông tin chung
 
-## Yêu cầu
+| Hạng mục | Thông tin chi tiết |
+| :--- | :--- |
+| **Trường / Khoa** | Khoa Công nghệ Thông tin 2, Học viện Công nghệ Bưu chính Viễn thông - Phân viện Thành phố Hồ Chí Minh |
+| **Môn học phần** | INT1405 Hệ thống Phân tán |
+| **Mã sinh viên** | `N23DCCN163` |
+| **Họ và tên** | Võ Gia Huy |
+| **Email trường cung cấp** | `n23dccn163@student.ptithcm.edu.vn` *(tài khoản GitHub tạo repo: `vgh203`)* |
+| **Nhóm bài tập** | Group 1 — Attendance Labs (Bài tập cuối Lecture 01) |
 
-- Python 3
-- Flask
+---
 
-Cài đặt Flask nếu chưa có:
-```bash
-pip install flask
+## (B) Mô tả bài tập, Hướng dẫn cài đặt & Minh chứng thực thi
+
+### 1. Thông tin mô tả bài tập (Chương 01 — Lecture 01: Overview of Distributed Systems)
+
+- **Tên bài tập:** Client-Server Form-Validation Split Layout.
+- **Mục tiêu & Yêu cầu kỹ thuật như đã giao:**
+  1. Thiết kế kiến trúc tách lớp Client–Server đẩy phần kiểm tra hợp lệ dữ liệu biểu mẫu lên trình duyệt phía client (JavaScript) nhằm che giấu độ trễ mạng WAN (**Latency Hiding**).
+  2. Xây dựng máy chủ backend (Flask `/register`) mô phỏng độ trễ mạng WAN (~1000 ms) đồng thời vẫn duy trì lớp kiểm tra hợp lệ có thẩm quyền (*authoritative validation*) phía server.
+  3. Đo đạc và đối chiếu độ trễ giữa chế độ kiểm tra phía server so với tách kiểm tra phía client, liên hệ với **Ngụy biện số 2 của Peter Deutsch** (*"Latency is zero"*).
+- **Sản phẩm bàn giao (Key Deliverables):**
+  - Mã nguồn ứng dụng web Flask + JS ([`app.py`](./app.py), [`templates/index.html`](./templates/index.html)) và kịch bản đo độ trễ tự động ([`main.py`](./main.py)).
+  - Sơ đồ kiến trúc tách lớp và phân tích Latency Hiding ([`REPORT.md`](./REPORT.md)).
+- **Thang điểm đánh giá (Grading Rubric):**
+  - Architecture & Latency-Hiding Rationale: **40%**
+  - Client-Server Split & Interface Design: **35%**
+  - Documentation & Execution Proof: **25%**
+
+---
+
+### 2. Cấu trúc thư mục dự án
+
+```text
+.
+├── app.py                               # Flask backend mô phỏng độ trễ WAN 1000ms và kiểm tra dữ liệu
+├── templates/
+│   └── index.html                       # Biểu mẫu đăng ký có công tắc bật/tắt Local JS Validation & đo RTT
+├── main.py                              # Kịch bản đo đạc tự động độ trễ Server-side vs Client-side Split
+├── REPORT.md                            # Sơ đồ kiến trúc tách lớp và phân tích Latency Hiding
+├── requirements.txt                     # Danh sách thư viện Python cần thiết
+├── screenshots/
+│   └── lab1_latency_benchmark.png       # Ảnh chụp màn hình thực thi benchmark độ trễ
+└── README.md                            # Tài liệu hướng dẫn và thông tin nộp bài
 ```
 
-## Chạy ứng dụng
+---
 
-1. Mở terminal tại thư mục `Lab1`.
-2. Chạy file server:
+### 3. Hướng dẫn cài đặt và chạy chương trình
+
+#### Yêu cầu môi trường
+- **Python 3.8+**
+- Thư viện: `Flask`, `requests` (khai báo trong [`requirements.txt`](./requirements.txt)).
+
+#### Các bước cài đặt & thực thi
+1. Clone repository và cài đặt thư viện:
+   ```bash
+   git clone https://github.com/vgh203/INT1405-Lab01-Latency-Hiding.git
+   cd INT1405-Lab01-Latency-Hiding
+   pip install -r requirements.txt
+   ```
+2. **Cách 1 — Chạy kiểm thử đo độ trễ tự động trên Console:**
+   ```bash
+   python main.py
+   ```
+   Chương trình khởi chạy Flask server cục bộ và đo thực tế 3 trường hợp: gửi dữ liệu lỗi trực tiếp lên server (~1000 ms), kiểm tra cục bộ phía client (< 1 ms), và gửi dữ liệu hợp lệ qua server xác thực.
+3. **Cách 2 — Chạy giao diện Web tương tác trên trình duyệt:**
    ```bash
    python app.py
    ```
-3. Truy cập vào trình duyệt tại địa chỉ: `http://127.0.0.1:5000`
+   Mở trình duyệt tại `http://127.0.0.1:5000`, thử tắt/bật nút **Local Validation** để quan sát trực tiếp thời gian phản hồi (`performance.now()`).
 
-## Nội dung bài Lab
+---
 
-### Task 1: Mô hình mạng truyền thống (High Latency)
-- **Tắt** tuỳ chọn `Enable Local Validation`.
-- Điền dữ liệu không hợp lệ (ví dụ: username ngắn hơn 5 ký tự) và nhấn Register.
-- Quan sát độ trễ: Quá trình submit sẽ gửi request lên server. Server phản hồi sau 1 giây (được giả lập bằng `time.sleep(1)` để mô phỏng độ trễ WAN). 
-- Kết quả trả về sẽ hiển thị lỗi kèm theo thời gian xử lý (khoảng >1000ms). Người dùng cảm nhận rõ độ trễ (latency penalty).
+### 4. Ảnh chụp màn hình minh chứng chương trình đã chạy
 
-### Task 2: Che giấu độ trễ (Local Validation)
-- **Bật** tuỳ chọn `Enable Local Validation`.
-- Điền dữ liệu không hợp lệ và nhấn Register.
-- Quan sát độ trễ: Quá trình xác thực diễn ra hoàn toàn bằng JavaScript ở phía client (trình duyệt).
-- Kết quả: Lỗi được báo ngay lập tức (chỉ khoảng < 5ms). Không có request nào được gửi qua mạng, mang lại trải nghiệm tức thì (Instant Local Feedback). Hệ thống tạo ra "The Illusion of One" (ảo giác hệ thống hoạt động liền mạch như một thiết bị đơn lẻ).
+![Lab 01 Latency Hiding Benchmark](./screenshots/lab1_latency_benchmark.png)
 
-### Task 3: Đánh giá và Ánh xạ với 8 False Assumptions
-Mô hình "Local Validation" này giúp chúng ta giảm thiểu được Giả định sai lầm (False Assumption) nào của Peter Deutsch?
-
-**Câu trả lời:**
-Việc thực hiện Local Validation giúp giảm thiểu tác động của **Giả định số 5: "Latency is zero" (Độ trễ bằng 0)**. 
-- Nếu chúng ta giả định độ trễ mạng bằng không, chúng ta sẽ tự nhiên để mọi xử lý (kể cả những kiểm tra tính hợp lệ cơ bản) cho server thực hiện. Điều này phá vỡ trải nghiệm người dùng khi phải chịu một độ trễ lớn khi truyền thông qua mạng.
-- Bằng cách nhận thức được độ trễ mạng luôn tồn tại, chúng ta đã chủ động đẩy code xuống client để che giấu độ trễ (Latency Hiding). Phương pháp này giúp tránh phụ thuộc vào giao tiếp mạng (network communication) cho những tác vụ có thể giải quyết cục bộ.
+> Xem thêm sơ đồ kiến trúc và phân tích chi tiết tại [`REPORT.md`](./REPORT.md).

@@ -146,8 +146,15 @@ class ChordNode:
         with self._lock:
             succ = self.successor
 
-        if succ is None or succ.id == self.id:
+        if succ is None:
             return
+        if succ.id == self.id:
+            with self._lock:
+                if self.predecessor is not None and self.predecessor.id != self.id:
+                    self.successor = self.predecessor
+                    succ = self.successor
+                else:
+                    return
 
         resp = send_rpc(succ.ip, succ.port, {"type": "GET_PREDECESSOR"})
         if "error" not in resp and resp.get("node"):
